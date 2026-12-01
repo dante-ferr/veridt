@@ -115,9 +115,27 @@ Decidido em 2026-11-16. A interface lê o ambiente em `web/src/lib/environment.t
 
 Na tela de faturamento, o botão **Preencher automaticamente** aparece só em desenvolvimento. Ele grava dados de demonstração que passam na validação do pedido. O botão não muda a API.
 
+## 20. Diretrizes para as novas demandas
+
+Registrado em 2026-12-01 para a revisão do planejamento, a partir de [novas demandas](../novas-demandas.txt). Não descreve funcionalidades implementadas nem amplia o escopo REQ 01 a REQ 05.
+
+- **Banco compartilhado:** aprovado entre organizações. Clientes que exijam banco exclusivo ficam fora desta etapa, com a exigência pendente de renegociação. A escolha não satisfaz a cláusula de banco separado da demanda 3 nem representa aceite dessa limitação pelo cliente.
+- **Acervo comum da organização:** aprovado para o planejamento. Todos os membros com permissão de consulta poderão consultar e baixar as evidências da organização. Não haverá restrição interna por equipe ou processo nesta etapa. Isso não autoriza acesso entre organizações nem altera as regras de expurgo.
+- **Organizações e ingresso:** login normal na plataforma e acesso pela aba Organizações. O usuário pode criar uma organização ou acessar a sua; só pode pertencer a uma por vez. O ingresso de outro membro ocorre por convite ao e-mail de conta já cadastrada. Detalhe na [ADR-012](evolucao-adrs/ADR-012-organizacoes-vinculos-autorizacao.md).
+- **Papéis e contextos:** admin, funcionário e consultor consultam o acervo comum; admin e funcionário compram créditos e gravam evidências organizacionais. Evidências pessoais permanecem na conta pessoal, e as organizacionais permanecem na organização. O papel organizacional não restringe as funções pessoais. Detalhe na [ADR-013](evolucao-adrs/ADR-013-titularidade-acervo-creditos.md).
+
+As decisões estão formalizadas nas novas [ADR-012 a ADR-015](evolucao-adrs/index.md), no modelo das ADRs da RottyWheels. Elas preservam o estilo service-based e não autorizam novos serviços ou implementação dos requisitos posteriores.
+
+### Instalação própria: adiada nesta evolução
+
+O desenvolvedor confirmou o adiamento da demanda 4, de execução na infraestrutura da instituição e operação pela TI local. Esta evolução mantém apenas o ambiente operado pelo Veridit, evitando assumir garantias probatórias equivalentes em instalações independentes sem um modelo de confiança validado. Não é exclusão definitiva da possibilidade técnica. A justificativa e as condições de retomada estão na [ADR-015](evolucao-adrs/ADR-015-adiamento-on-premises.md).
+
+O adiamento decorre da complexidade técnica, operacional e de validação jurídica, não de uma alegação de impossibilidade ou de invalidade de toda evidência produzida fora do Veridit. Instituições que exijam operação própria não serão atendidas nesta evolução. A demanda original permanece registrada, e o adiamento precisa ser comunicado e negociado com o cliente.
+
 ## O que ainda está aberto
 
 | Item em aberto                                                                                      | Quando se resolve                        |
 | :-------------------------------------------------------------------------------------------------- | :--------------------------------------- |
 | Meio de pagamento (PIX, Mercado Pago, webhook). O saldo já é creditado no faturamento deste recorte. | Quando o REQ 06 entrar no escopo         |
 | Cada fatiamento SOLID que mude módulos, portas ou hierarquia além do que está em [SOLID](solid.md). | No momento em que a alternativa aparecer |
+| Aceite do cliente para o não atendimento a banco exclusivo e para o adiamento da demanda 4. O recorte já foi aprovado pelo desenvolvedor. | Antes de assumir atendimento contratual às novas demandas |

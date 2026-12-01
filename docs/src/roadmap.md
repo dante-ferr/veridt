@@ -18,4 +18,6 @@ As telas existem em `web/` e estão integradas à API descrita em [Fluxos](fluxo
 
 ## Fora deste roteiro
 
+A [evolução das ADRs](evolucao-adrs/index.md) registra o planejamento futuro para organizações e os limites de atendimento aprovados. Não acrescenta tarefas de implementação a este recorte.
+
 Estes títulos existem no PDF e não entram no trabalho até pedido explícito: efetuar pagamento de créditos, confirmar pagamento por e-mail, iniciar registro de conteúdo, concluir gravação, confirmar gravação por e-mail, concluir captura de tela, confirmar captura por e-mail, listar registros, ver detalhes, gerar relatório, gerar arquivo zip.
