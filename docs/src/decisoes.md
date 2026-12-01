@@ -132,6 +132,10 @@ O desenvolvedor confirmou o adiamento da demanda 4, de execução na infraestrut
 
 O adiamento decorre da complexidade técnica, operacional e de validação jurídica, não de uma alegação de impossibilidade ou de invalidade de toda evidência produzida fora do Veridit. Instituições que exijam operação própria não serão atendidas nesta evolução. A demanda original permanece registrada, e o adiamento precisa ser comunicado e negociado com o cliente.
 
+## 21. Limitações da revisão das ADRs
+
+A equipe relatou falta de tempo e experiência para acompanhar integralmente as mudanças documentais produzidas pelo assistente de IA nas ADRs de evolução. As formalizações complementares sugeridas não foram concluídas. A [ADR-016](evolucao-adrs/ADR-016-limitacoes-acompanhamento-formalizacao.md) registra essa limitação sem revogar as escolhas centrais ou apresentar o planejamento como integralmente revisado. Não houve implementação dessas funcionalidades por esta revisão documental.
+
 ## O que ainda está aberto
 
 | Item em aberto                                                                                      | Quando se resolve                        |
@@ -139,3 +143,4 @@ O adiamento decorre da complexidade técnica, operacional e de validação jurí
 | Meio de pagamento (PIX, Mercado Pago, webhook). O saldo já é creditado no faturamento deste recorte. | Quando o REQ 06 entrar no escopo         |
 | Cada fatiamento SOLID que mude módulos, portas ou hierarquia além do que está em [SOLID](solid.md). | No momento em que a alternativa aparecer |
 | Aceite do cliente para o não atendimento a banco exclusivo e para o adiamento da demanda 4. O recorte já foi aprovado pelo desenvolvedor. | Antes de assumir atendimento contratual às novas demandas |
+| Revisão e formalização dos impactos transversais identificados na ADR-016. | Antes da implementação dos fluxos afetados |

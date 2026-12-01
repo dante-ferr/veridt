@@ -20,8 +20,9 @@ As decisões locais estão no [item 20 de Decisões registradas](../decisoes.md#
 | [ADR-013 — Titularidade, acervo e créditos](ADR-013-titularidade-acervo-creditos.md) | Separa conta pessoal e organização; complementa ADR-002/003/009 e substitui parcialmente premissas individuais das ADR-001/007 |
 | [ADR-014 — Isolamento em banco compartilhado](ADR-014-isolamento-banco-compartilhado.md) | Complementa ADR-001/009/011 e explicita o limite de atendimento |
 | [ADR-015 — Adiamento on-premises](ADR-015-adiamento-on-premises.md) | Complementa ADR-002/008/011; adia a demanda 4 com justificativa e condições de retomada |
+| [ADR-016 — Limitações de acompanhamento e formalização](ADR-016-limitacoes-acompanhamento-formalizacao.md) | Registra a dificuldade relatada pela equipe e as formalizações complementares não concluídas |
 
-Todas foram aceitas pelo desenvolvedor para o planejamento local. O [mapa de impacto nas ADR-001 a ADR-011](revisoes.md) é um documento auxiliar de rastreabilidade, não uma ADR adicional.
+As escolhas centrais foram aceitas pelo desenvolvedor para o planejamento local, mas isso não representa revisão técnica integral de todo o conteúdo. A [ADR-016](ADR-016-limitacoes-acompanhamento-formalizacao.md) registra as limitações de acompanhamento e as formalizações pendentes. O [mapa de impacto nas ADR-001 a ADR-011](revisoes.md) é auxiliar de rastreabilidade, não uma ADR adicional; parte dos impactos ainda está formalizada apenas parcialmente nas ADRs.
 
 ## Tratamento dos registros
 

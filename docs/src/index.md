@@ -9,7 +9,7 @@ O plano de trabalho dos agentes está em `AGENTS.md`, na raiz do repositório.
 | Capítulo | O que explica |
 | :--- | :--- |
 | [Decisões registradas](decisoes.md) | O que já vale e o que ainda precisa do desenvolvedor |
-| [ADRs de evolução arquitetural](evolucao-adrs/index.md) | ADR-012 a ADR-015: organizações, titularidade, isolamento e limites de atendimento; sem implementação |
+| [ADRs de evolução arquitetural](evolucao-adrs/index.md) | ADR-012 a ADR-016: decisões de evolução, limites de atendimento e limitações da revisão; sem implementação |
 | [Mapa da arquitetura](arquitetura.md) | Onde o código mora e o que foi reaproveitado do sketch |
 | [Fluxos](fluxos.md) | Contrato HTTP de identidade e de compra até o faturamento |
 | [SOLID](solid.md) | Sugestões e a estrutura adotada no backend |

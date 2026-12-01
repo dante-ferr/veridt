@@ -8,6 +8,7 @@
   - [ADR-013: Titularidade, acervo e créditos](evolucao-adrs/ADR-013-titularidade-acervo-creditos.md)
   - [ADR-014: Isolamento compartilhado](evolucao-adrs/ADR-014-isolamento-banco-compartilhado.md)
   - [ADR-015: Adiamento on-premises](evolucao-adrs/ADR-015-adiamento-on-premises.md)
+  - [ADR-016: Limitações de acompanhamento e formalização](evolucao-adrs/ADR-016-limitacoes-acompanhamento-formalizacao.md)
 - [Mapa da arquitetura](arquitetura.md)
 - [Fluxos](fluxos.md)
 - [SOLID](solid.md)

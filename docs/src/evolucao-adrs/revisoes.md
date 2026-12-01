@@ -1,6 +1,6 @@
 # Mapa das revisões das ADRs
 
-Este mapa auxiliar relaciona as novas [ADR-012 a ADR-015](index.md) às ADRs originais. As decisões estão nas novas ADRs; este documento apenas registra impactos e preserva a rastreabilidade, sem modificar arquivos ou status externos.
+Este mapa auxiliar relaciona as novas [ADR-012 a ADR-015](index.md) às ADRs originais, sem modificar arquivos ou status externos. Nem todos os impactos abaixo foram integralmente formalizados nas novas ADRs. A [ADR-016](ADR-016-limitacoes-acompanhamento-formalizacao.md) registra a dificuldade de acompanhamento pela equipe e as formalizações não concluídas; este mapa não as substitui.
 
 ## Substituições parciais
 
