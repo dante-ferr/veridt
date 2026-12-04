@@ -79,17 +79,10 @@ Valem as ADR-001 a ADR-011 da RottyWheels, com as mudanças das [ADRs locais de 
 | Eventos entre serviços | Decidido, a implementar | Nomes e campos comuns em `packages/events`. |
 | Rotas no gateway | Decidido, a implementar | Operações de captura e registros. |
 | E-mail de conclusão | Decidido, a implementar | Envio usado pelos REQ 10 e 11. |
-| Responsável pelas decisões comuns | Pendente | Quem decide o que afeta mais de uma frente. |
 
 ## Decisões pendentes
 
-O que já foi decidido está em [Decisões do plano](decisoes.md). As abaixo são da equipe, porque afetam a segurança ou a integração entre as frentes.
-
-| Decisão | O que responder | Quando |
-| :--- | :--- | :--- |
-| Protocolo do vídeo ao vivo e rotas de organizações | Como o navegador remoto é transmitido, e quais caminhos servem organizações e convites? | Antes dos fluxos afetados |
-| Encerramento e expurgo na organização | O que acontece com evidências, saldo e faturamento no encerramento, quem pode pedir expurgo, e as pendências da [ADR-016](../evolucao-adrs/ADR-016-limitacoes-acompanhamento-formalizacao.md) | Antes dos fluxos afetados |
-| Responsável pelas decisões comuns | Quem dá a palavra final? | Antes do trabalho em paralelo |
+Não há decisão pendente que trave o início. O que foi decidido, e as limitações conhecidas, estão em [Decisões do plano](decisoes.md).
 
 ## Dependências
 

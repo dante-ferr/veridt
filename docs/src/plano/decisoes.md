@@ -48,7 +48,7 @@ A chamada usa credencial do serviço e repassa o token do usuário (ADR-001), co
 
 Assim, a saída de um membro vale na requisição seguinte. O custo é que as ações pela organização dependem da Identidade.
 
-**Pendente para a próxima sessão em sala:** verificar se essa nova chamada síncrona precisa ser registrada nas ADR-003 e ADR-005, que listam as chamadas síncronas.
+**Limitação:** as ADR-003 e ADR-005 listam as chamadas síncronas e não incluem esta. Não haverá nova sessão em sala para atualizá-las.
 
 ## Reserva de créditos
 
@@ -89,7 +89,34 @@ Todas levam o access token e, pela organização, o `X-Org-Id`. Os erros usam o 
 | 409 | Saldo insuficiente ou ação incompatível com o estado |
 | 503 | Créditos, Identidade ou navegador de vídeo indisponível |
 
-Ainda não definidos: o protocolo da transmissão do vídeo ao vivo (frente B) e as rotas de organizações e convites (frente C).
+## Vídeo ao vivo
+
+| Ponto | Regra |
+| :--- | :--- |
+| Conexão | WebSocket em `/v1/captures/:id/session`, passando pelo gateway |
+| Autenticação | O access token vai na primeira mensagem, nunca no endereço. A organização vem do registro, sem `X-Org-Id` |
+| Servidor envia | Imagens JPEG da tela e o endereço atual |
+| Usuário envia | Clique, tecla, rolagem, navegar, voltar e recarregar |
+| Conferência | Token, titular do registro, vínculo e estado `in_progress` |
+| Queda da conexão | O registro falha e o crédito volta (ADR-005) |
+| Auditoria de teclas | Registra que houve digitação, sem o conteúdo (ADR-007) |
+
+**Interpretação:** registrar que houve digitação, sem o conteúdo, é tratado como cumprimento da auditoria de ações da ADR-002.
+
+## Rotas de organizações
+
+Ficam na Identidade. O `me` vale porque cada pessoa tem no máximo uma organização.
+
+| Rota | O que faz | Quem |
+| :--- | :--- | :--- |
+| `POST /v1/organizations` | Cria a organização | Quem não tem vínculo |
+| `GET /v1/organizations/me` | Mostra a organização e o papel | Membro |
+| `GET /v1/organizations/me/members` | Lista os membros | Admin |
+| `PATCH /v1/organizations/me/members/:id` | Muda o papel | Admin |
+| `DELETE /v1/organizations/me/members/:id` | Remove um membro ou sai | Admin ou a própria pessoa |
+| `POST /v1/organizations/me/invites` | Convida ou reenvia | Admin |
+| `DELETE /v1/organizations/me/invites/:id` | Cancela o convite | Admin |
+| `POST /v1/invites/accept` | Aceita o convite | Destinatário logado |
 
 ## Ciclo de vida da organização
 
@@ -102,9 +129,17 @@ Ainda não definidos: o protocolo da transmissão do vídeo ao vivo (frente B) e
 | Troca de organização | Sair da atual e depois aceitar o novo convite. Nada é transferido |
 | Registro em andamento de quem saiu | Termina e fica no acervo da organização; a pessoa não o acessa mais |
 
-Ficam em aberto o encerramento da organização (evidências, saldo e faturamento) e quem pode pedir o expurgo de uma evidência dela. Os dois envolvem a ADR-007 e a ADR-013 e pedem validação jurídica.
+### Encerramento
 
-**Pendente para a sala:** as formalizações da [ADR-016](../evolucao-adrs/ADR-016-limitacoes-acompanhamento-formalizacao.md).
+O encerramento de organização fica **fora desta entrega**, para simplificar. As novas demandas não o pedem, e a ADR-013 só exige definir as regras antes de o fluxo existir.
+
+O expurgo da ADR-007 continua valendo, inclusive para as evidências de organização ao fim do prazo de retenção.
+
+### Expurgo antecipado
+
+Um **admin** pede, em nome da organização, o expurgo antecipado de uma evidência dela. O pedido não basta: seguem valendo a aprovação de duas pessoas e o registro na auditoria da ADR-007. A regra ainda pede a validação jurídica citada na ADR-013.
+
+**Limitação:** as formalizações que a [ADR-016](../evolucao-adrs/ADR-016-limitacoes-acompanhamento-formalizacao.md) lista como não concluídas continuam assim, porque não haverá nova sessão em sala.
 
 ## Eventos
 

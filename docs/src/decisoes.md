@@ -144,8 +144,8 @@ Decidido em 2026-12-03. Entram no escopo os REQ 08 a 13 (incluindo os dois itens
 
 | Item em aberto                                                                                      | Quando se resolve                        |
 | :-------------------------------------------------------------------------------------------------- | :--------------------------------------- |
-| Protocolo do vídeo, rotas de organizações e encerramento e expurgo na organização. O restante está nas [Decisões do plano](plano/decisoes.md). | Antes de paralelizar as frentes do [plano](plano/divisao.md) |
+| Validação jurídica do expurgo na organização. | Antes de atendimento contratual |
 | Meio de pagamento (PIX, Mercado Pago, webhook). O saldo já é creditado no faturamento deste recorte. | Quando o REQ 06 entrar no escopo         |
 | Cada fatiamento SOLID que mude módulos, portas ou hierarquia além do que está em [SOLID](solid.md). | No momento em que a alternativa aparecer |
 | Aceite do cliente para o não atendimento a banco exclusivo e para o adiamento da demanda 4. O recorte já foi aprovado pelo desenvolvedor. | Antes de assumir atendimento contratual às novas demandas |
-| Revisão e formalização dos impactos transversais identificados na ADR-016. | Antes da implementação dos fluxos afetados |
+| Impactos transversais da ADR-016 ficam sem formalização: não haverá nova sessão em sala. | Limitação conhecida |
