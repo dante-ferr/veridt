@@ -2,6 +2,10 @@
 
 Decisões tomadas em 2026-12-04 para as três frentes. Seguem as ADRs; nenhuma delas é desviada. Nada aqui está implementado.
 
+## ADRs
+
+Nada do que as ADRs definem será mudado nem deixado de fora. Isso vale para as da RottyWheels, com as substituições já feitas pelas ADRs locais 012 a 016. Partes ligadas a requisitos fora do escopo esperam esses requisitos.
+
 ## Modelo do registro
 
 | Campo | Conteúdo |
@@ -28,9 +32,79 @@ Os estados são os da ADR-002:
 
 A pessoa mantém uma só conta e um só login. A "subconta" é o vínculo entre essa conta e a organização, com um papel. O ingresso é por convite aceito pelo titular, como define a [ADR-012](../evolucao-adrs/ADR-012-organizacoes-vinculos-autorizacao.md).
 
+## Contexto da requisição
+
+Toda requisição leva o access token do usuário. Para agir pela organização, leva também o cabeçalho `X-Org-Id`. Sem o cabeçalho, a ação é pessoal.
+
+O servidor valida o token, o `X-Org-Id` e se o usuário pertence mesmo àquela organização. Confere também se o papel permite a ação, como define a [ADR-012](../evolucao-adrs/ADR-012-organizacoes-vinculos-autorizacao.md). Se alguma conferência falhar, a requisição é recusada, sem cair no contexto pessoal.
+
+O gateway precisa repassar `X-Org-Id`: hoje `gateway/src/main.ts` só repassa `content-type`, `authorization` e `cookie`.
+
+## Consulta do vínculo
+
+A Identidade é a dona de organizações, vínculos e papéis. Nas requisições com `X-Org-Id`, captura, registros e créditos perguntam a ela, sem guardar cópia e sem levar o vínculo no access token.
+
+A chamada usa credencial do serviço e repassa o token do usuário (ADR-001), com timeout e disjuntor (ADR-005). Sem resposta, a ação pela organização é recusada. Ações pessoais não fazem essa consulta e continuam funcionando.
+
+Assim, a saída de um membro vale na requisição seguinte. O custo é que as ações pela organização dependem da Identidade.
+
+**Pendente para a próxima sessão em sala:** verificar se essa nova chamada síncrona precisa ser registrada nas ADR-003 e ADR-005, que listam as chamadas síncronas.
+
+## Reserva de créditos
+
+Cada registro custa **1 crédito**, seja captura de tela ou vídeo. O documento de requisitos não define o custo, e a ADR-003 pede que essa regra seja validada com o cliente.
+
+O contrato da chamada síncrona entre captura e créditos:
+
+| Ponto | Regra |
+| :--- | :--- |
+| Entrada | Identificador do registro e `kind`. O usuário vem do token e a organização, do `X-Org-Id` |
+| Resposta | Reserva feita, saldo insuficiente, sem permissão ou serviço indisponível |
+| Repetição | O mesmo registro devolve a reserva já existente |
+| Quantidade | Calculada por créditos, nunca informada pela captura |
+
+Consumo, devolução, livro-razão e expiração seguem a ADR-003 e a ADR-005. A frente C implementa o serviço; a frente A pode usar uma reserva falsa com o mesmo contrato até ele ficar pronto.
+
 ## Rotas
 
 O gateway expõe capturas em `/v1/captures` e consultas em `/v1/records`.
+
+| Rota | O que faz | Frente |
+| :--- | :--- | :---: |
+| `POST /v1/captures` | Recebe `title`, `url` e `kind`; responde com `id` e `status` sem esperar a captura (REQ 08) | A, B |
+| `GET /v1/captures/:id` | Consulta o estado de um registro em andamento | A, B |
+| `POST /v1/captures/:id/conclude` | Encerra a gravação de vídeo (REQ 09); a captura de tela termina sozinha | B |
+| `POST /v1/captures/:id/cancel` | Cancela e devolve o crédito | A, B |
+| `GET /v1/records` | Lista paginada, do mais recente para o mais antigo: título, início, fim, detalhes e estado (REQ 12) | B |
+| `GET /v1/records/:id` | Acrescenta identificador, tipos, número de imagens e vídeos e usuário responsável (REQ 13) | B |
+
+Todas levam o access token e, pela organização, o `X-Org-Id`. Os erros usam o formato atual, `error` e `message`:
+
+| HTTP | Quando |
+| :---: | :--- |
+| 400 | Dados inválidos ou endereço bloqueado |
+| 401 | Sem login válido |
+| 403 | Sem vínculo ou sem papel para a ação |
+| 404 | Registro inexistente ou de outro titular, para não revelar que existe |
+| 409 | Saldo insuficiente ou ação incompatível com o estado |
+| 503 | Créditos, Identidade ou navegador de vídeo indisponível |
+
+Ainda não definidos: o protocolo da transmissão do vídeo ao vivo (frente B) e as rotas de organizações e convites (frente C).
+
+## Ciclo de vida da organização
+
+| Ponto | Regra |
+| :--- | :--- |
+| Validade do convite | 7 dias |
+| Reenvio | O novo convite invalida o anterior e vale mais 7 dias. O admin pode cancelar um convite |
+| Convite a quem já tem organização | O aceite é recusado até a pessoa sair da atual |
+| Último admin | A organização não fica sem admin: antes de sair ou mudar o próprio papel, ele promove outro membro |
+| Troca de organização | Sair da atual e depois aceitar o novo convite. Nada é transferido |
+| Registro em andamento de quem saiu | Termina e fica no acervo da organização; a pessoa não o acessa mais |
+
+Ficam em aberto o encerramento da organização (evidências, saldo e faturamento) e quem pode pedir o expurgo de uma evidência dela. Os dois envolvem a ADR-007 e a ADR-013 e pedem validação jurídica.
+
+**Pendente para a sala:** as formalizações da [ADR-016](../evolucao-adrs/ADR-016-limitacoes-acompanhamento-formalizacao.md).
 
 ## Eventos
 

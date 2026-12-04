@@ -4,13 +4,13 @@ Esta página mostra quem faz o quê, o que precisa existir antes de as três fre
 
 ## Frentes
 
-Cada frente é um conjunto de tarefas de uma pessoa. Os pesos são uma estimativa de esforço relativo, não horas: uma tarefa de peso 6 deve dar cerca do dobro do trabalho de uma de peso 3. Eles incluem as obrigações das ADRs listadas abaixo, mas não cópia externa, expurgo, verificação periódica nem testes de carga, que dependem da decisão sobre o alcance das ADRs. Se algo disso entrar, rebalanceie.
+Cada frente é um conjunto de tarefas de uma pessoa. Os pesos são uma estimativa de esforço relativo, não horas: uma tarefa de peso 6 deve dar cerca do dobro do trabalho de uma de peso 3. Eles incluem as obrigações das ADRs, que serão cumpridas como estão definidas. Ficam de fora só as partes ligadas aos requisitos fora do escopo (REQ 06, 07, 14 e 15). A lista não vem de uma auditoria completa: o que faltar entra aqui e os pesos são revistos.
 
 | Pessoa | Frente | Total |
 | :--- | :--- | :---: |
-| A | Captura de tela e evidência | 22 |
-| B | Vídeo e consulta dos registros | 22 |
-| C | Organizações e créditos | 23 |
+| A | Captura de tela e evidência | 28 |
+| B | Vídeo e consulta dos registros | 28 |
+| C | Organizações e créditos | 30 |
 
 Os nomes de A, B e C ainda não foram atribuídos. Cada pessoa entrega o backend, a tela, os testes e a documentação da sua frente.
 
@@ -22,6 +22,7 @@ Os nomes de A, B e C ainda não foram atribuídos. Cada pessoa entrega o backend
 | Gerador de evidência | Worker de captura de tela, hashes, metadados técnicos, manifesto assinado e armazenamento imutável. O vídeo usa o mesmo gerador. | 8 |
 | Isolamento da captura | Navegador novo por captura, em rede que bloqueia endereços internos. | 3 |
 | REQ 11, concluir captura de tela | A captura termina, o manifesto é conferido e o registro fica concluído. | 3 |
+| Durabilidade, ADR-006 | MinIO distribuído, cópia externa, backup do banco, verificação de integridade e testes de restauração. | 6 |
 
 ### B: vídeo e consulta dos registros
 
@@ -32,6 +33,8 @@ Os nomes de A, B e C ainda não foram atribuídos. Cada pessoa entrega o backend
 | REQ 12, listar registros | Tela com título, início, fim, detalhes e status. | 3 |
 | REQ 13, ver detalhes | Tela com identificador, título, início, fim, tipos e quantidade de imagens e vídeos e usuário responsável. | 3 |
 | Cópia de leitura e auditoria | Serviço de registros atualizado por eventos e trilha de auditoria só de inclusão. | 4 |
+| Monitoramento, ADR-005 | Verificações de saúde, reinício automático e alertas. | 3 |
+| Testes de carga, ADR-010 | Cenários e metas de desempenho e capacidade. | 3 |
 
 ### C: organizações e créditos
 
@@ -41,6 +44,8 @@ Os nomes de A, B e C ainda não foram atribuídos. Cada pessoa entrega o backend
 | Demanda 2, créditos e evidências compartilhados | Carteira e acervo da organização, separados dos pessoais. Os três papéis consultam o acervo; só admin e funcionário compram créditos e gravam pela organização. | 6 |
 | Reserva de créditos | Livro-razão, reserva, consumo, devolução e expiração, para a carteira pessoal e a da organização. | 6 |
 | Testes de isolamento | Acesso cruzado entre organizações e consumo simultâneo do mesmo saldo. | 3 |
+| Retenção e expurgo, ADR-007 | Prazos de guarda e expurgo controlado, respeitando a ADR-013. | 5 |
+| Cofre de chaves, ADR-001 e ADR-002 | Segredos e chave de assinatura fora dos workers e do banco. A usa no manifesto. | 2 |
 
 As regras das organizações estão na [ADR-012](../evolucao-adrs/ADR-012-organizacoes-vinculos-autorizacao.md) e na [ADR-013](../evolucao-adrs/ADR-013-titularidade-acervo-creditos.md).
 
@@ -72,22 +77,18 @@ Valem as ADR-001 a ADR-011 da RottyWheels, com as mudanças das [ADRs locais de 
 | Esqueleto dos serviços | Feito | `services/capture` e `services/records` sobem no Docker Compose e respondem só `GET /v1/health`. |
 | Modelo do registro | Decidido, a implementar | Campos e estados do registro. |
 | Eventos entre serviços | Decidido, a implementar | Nomes e campos comuns em `packages/events`. |
-| Rotas no gateway | Parcial | Os caminhos estão definidos; o detalhe, não. |
+| Rotas no gateway | Decidido, a implementar | Operações de captura e registros. |
 | E-mail de conclusão | Decidido, a implementar | Envio usado pelos REQ 10 e 11. |
-| Alcance das ADRs nesta entrega | Pendente | Quais obrigações serão implementadas. |
 | Responsável pelas decisões comuns | Pendente | Quem decide o que afeta mais de uma frente. |
 
 ## Decisões pendentes
 
-O que já foi decidido está em [Decisões do plano](decisoes.md). As abaixo são da equipe, porque mudam o tamanho do trabalho ou a segurança.
+O que já foi decidido está em [Decisões do plano](decisoes.md). As abaixo são da equipe, porque afetam a segurança ou a integração entre as frentes.
 
 | Decisão | O que responder | Quando |
 | :--- | :--- | :--- |
-| Alcance das ADRs nesta entrega | Cópia externa, expurgo, verificação periódica (ADR-006 e ADR-007), testes de carga e cofre de chaves entram? O que ficar de fora precisa ser registrado em sala? | Antes do trabalho em paralelo |
-| Contexto organizacional | Como a requisição informa se a ação é pessoal ou da organização, e como cada serviço confirma o vínculo e o papel? | Antes do trabalho em paralelo |
-| Reserva de créditos | Qual é o contrato interno entre captura (A) e créditos (C)? | Antes do trabalho em paralelo |
-| Detalhe das rotas | Quais operações, entradas, respostas e erros em `/v1/captures` e `/v1/records`? | Antes do trabalho em paralelo |
-| Ciclo de vida da organização | Validade de convite, efeito da saída de um membro, último admin e pendências da [ADR-016](../evolucao-adrs/ADR-016-limitacoes-acompanhamento-formalizacao.md) | Antes dos fluxos afetados |
+| Protocolo do vídeo ao vivo e rotas de organizações | Como o navegador remoto é transmitido, e quais caminhos servem organizações e convites? | Antes dos fluxos afetados |
+| Encerramento e expurgo na organização | O que acontece com evidências, saldo e faturamento no encerramento, quem pode pedir expurgo, e as pendências da [ADR-016](../evolucao-adrs/ADR-016-limitacoes-acompanhamento-formalizacao.md) | Antes dos fluxos afetados |
 | Responsável pelas decisões comuns | Quem dá a palavra final? | Antes do trabalho em paralelo |
 
 ## Dependências
