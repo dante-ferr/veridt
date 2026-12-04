@@ -136,10 +136,15 @@ O adiamento decorre da complexidade técnica, operacional e de validação jurí
 
 A equipe relatou falta de tempo e experiência para acompanhar integralmente as mudanças documentais produzidas pelo assistente de IA nas ADRs de evolução. As formalizações complementares sugeridas não foram concluídas. A [ADR-016](evolucao-adrs/ADR-016-limitacoes-acompanhamento-formalizacao.md) registra essa limitação sem revogar as escolhas centrais ou apresentar o planejamento como integralmente revisado. Não houve implementação dessas funcionalidades por esta revisão documental.
 
+## 22. Ampliação do escopo
+
+Decidido em 2026-12-03. Entram no escopo os REQ 08 a 13 (incluindo os dois itens numerados como REQ 11) e as demandas 1 e 2. Substitui o limite dos itens 2 e 20. REQ 06, 07, 14 e 15 e as demandas 3 e 4 continuam fora. A divisão está no [plano](plano/divisao.md).
+
 ## O que ainda está aberto
 
 | Item em aberto                                                                                      | Quando se resolve                        |
 | :-------------------------------------------------------------------------------------------------- | :--------------------------------------- |
+| Modelo do registro, rotas de captura e registros e eventos entre serviços. | Antes de paralelizar as frentes do [plano](plano/divisao.md) |
 | Meio de pagamento (PIX, Mercado Pago, webhook). O saldo já é creditado no faturamento deste recorte. | Quando o REQ 06 entrar no escopo         |
 | Cada fatiamento SOLID que mude módulos, portas ou hierarquia além do que está em [SOLID](solid.md). | No momento em que a alternativa aparecer |
 | Aceite do cliente para o não atendimento a banco exclusivo e para o adiamento da demanda 4. O recorte já foi aprovado pelo desenvolvedor. | Antes de assumir atendimento contratual às novas demandas |

@@ -14,6 +14,7 @@ O plano de trabalho dos agentes está em `AGENTS.md`, na raiz do repositório.
 | [Fluxos](fluxos.md) | Contrato HTTP de identidade e de compra até o faturamento |
 | [SOLID](solid.md) | Sugestões e a estrutura adotada no backend |
 | [Roteiro](roadmap.md) | Trabalho aberto: as telas que ainda faltam |
+| [Plano do trabalho final](plano/index.md) | Divisão das próximas tarefas entre três pessoas; requisitos novos ainda não implementados |
 
 Pré-visualização local:
 

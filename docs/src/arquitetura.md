@@ -27,11 +27,11 @@ O mono-repo tem só o necessário aos REQ 01 a 05:
 | `services/notification` | Notificação | E-mail de confirmação de cadastro e de recuperação de senha |
 | `services/payments` | Créditos e pagamentos | REQ 05, até a fronteira registrada em [Decisões](decisoes.md) |
 
-Captura, registros e relatórios existem no plano completo e ficam sem pasta aqui até o desenvolvedor pedir o requisito correspondente.
+`services/capture` e `services/records` são esqueletos dos REQ 08 a 13: respondem só `GET /v1/health`, sem banco, fila ou rota no gateway. Relatórios (REQ 14 e 15) ficam fora.
 
 ## O que dá para executar hoje
 
-1. `make up` sobe Postgres, RabbitMQ, Mailpit, identidade, notificação, créditos e o gateway em `http://localhost:8080`.
+1. `make up` sobe Postgres, RabbitMQ, Mailpit, identidade, notificação, créditos, os esqueletos de captura e registros e o gateway em `http://localhost:8080`.
 2. `make web-dev` abre o Vite em `http://localhost:5173`. O Vite encaminha `/v1` para o gateway. Esse comando é o ambiente de desenvolvimento da interface. O build estático (`vite build`) é produção. A leitura fica em [Decisões](decisoes.md), item 19.
 3. `make test` roda os testes dos pacotes e dos serviços.
 4. `make docs-serve` publica este livro em `http://localhost:3000`.
@@ -48,6 +48,6 @@ Checkout conhecido: `/home/dante/Code/projects/veridt-sketch`. Não entre como s
 | `services/notification` | E-mail dos fluxos de identidade |
 | `services/payments` | Catálogo, pedido e faturamento, sem avançar o pagamento se a fronteira continuar a sugestão atual |
 | `gateway`, `packages/auth`, páginas de conta e créditos em `web` | Borda e interface desses fluxos |
-| `services/capture`, `services/capture-worker`, `services/records`, `packages/evidence` | Fora do escopo. Não trazer. |
+| `services/capture`, `services/capture-worker`, `services/records`, `packages/evidence` | Referência para os REQ 08 a 13; nada foi portado ainda. Relatórios e zips ficam fora. |
 
 O sketch chama de ADR-002 a captura de evidências. No PDF, isso está depois do REQ 05. Trate o sketch como código de referência, não como mapa de requisitos.

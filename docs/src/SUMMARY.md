@@ -13,3 +13,5 @@
 - [Fluxos](fluxos.md)
 - [SOLID](solid.md)
 - [Roteiro](roadmap.md)
+- [Plano do trabalho final](plano/index.md)
+  - [Divisão e ordem do trabalho](plano/divisao.md)

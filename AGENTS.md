@@ -2,7 +2,7 @@
 
 Este arquivo é o plano do projeto. Agentes e desenvolvedores seguem este plano até o desenvolvedor o alterar. O livro em `docs/` registra o método. Se o livro e este arquivo divergirem sobre o método, vale o que estiver mais recente e explícito; na dúvida, pergunte.
 
-O backend dos REQ 01 a REQ 05 está no repositório, e as telas desses requisitos estão em `web/` (Vite, React, TypeScript, Tailwind e shadcn/ui), integradas à API. Não amplie o escopo para os requisitos seguintes enquanto o desenvolvedor não pedir.
+O backend dos REQ 01 a REQ 05 está no repositório, e as telas desses requisitos estão em `web/` (Vite, React, TypeScript, Tailwind e shadcn/ui), integradas à API. Em 2026-12-03 o escopo passou a incluir os REQ 08 a 13 e as demandas adicionais 1 e 2, conforme o [plano do trabalho final](docs/src/plano/index.md). `services/capture` e `services/records` são esqueletos. Não amplie além disso enquanto o desenvolvedor não pedir.
 
 ## Texto do plano
 
@@ -50,7 +50,7 @@ Arquivos de autoridade, para leitura no repositório de referência:
 
 ## Escopo
 
-Implemente somente quando o desenvolvedor pedir, e somente estes requisitos do PDF:
+Implemente somente quando o desenvolvedor pedir, e somente os requisitos abaixo, os REQ 08 a 13 do PDF (os dois itens numerados como REQ 11 inclusive) e as demandas 1 e 2 de [novas-demandas.txt](docs/novas-demandas.txt):
 
 | Requisito | Obrigação neste projeto |
 | :--- | :--- |
@@ -60,7 +60,7 @@ Implemente somente quando o desenvolvedor pedir, e somente estes requisitos do P
 | REQ 04 | Sair do sistema. |
 | REQ 05 | Comprar créditos: escolher pacote, informar faturamento e creditar o saldo. O pedido fica em `billing_recorded`. O meio de pagamento (PIX/Mercado Pago) continua no REQ 06. |
 
-REQ 06 em diante ficam de fora até um pedido explícito. A lista de títulos está no [roteiro](docs/src/roadmap.md).
+REQ 06, 07, 14 e 15 e as demandas 3 e 4 ficam de fora até um pedido explícito. A lista de títulos está no [roteiro](docs/src/roadmap.md).
 
 O REQ 05 descreve um fluxo que chega ao pagamento, e o PDF numera o meio de pagamento como REQ 06. Neste recorte, gravar o faturamento também credita o saldo. Não implemente PIX, Mercado Pago, webhook nem checkout até o desenvolvedor pedir o REQ 06.
 
@@ -76,7 +76,7 @@ Use o sketch quando ele existir, para reaproveitar com cautela e gastar menos co
 
 Checkout conhecido nesta máquina: `/home/dante/Code/projects/veridt-sketch`. Em outra máquina, procure um diretório irmão `../veridt-sketch`. Se não existir, siga só o repositório de arquitetura e registre a ausência no livro.
 
-O sketch numerou o trabalho como ADR-001, ADR-002 e ADR-003. Essa numeração não é a dos REQ do PDF. No sketch, a captura de evidências está no que ele chama de ADR-002, e isso corresponde a requisitos posteriores ao REQ 05. Não traga captura, worker, registros, evidências, Playwright nem MinIO de evidências neste escopo.
+O sketch numerou o trabalho como ADR-001, ADR-002 e ADR-003. Essa numeração não é a dos REQ do PDF. No sketch, a captura de evidências está no que ele chama de ADR-002, e isso corresponde a requisitos posteriores ao REQ 05. Com os REQ 08 a 13 no escopo, captura, worker, registros, Playwright e armazenamento de evidências podem ser adaptados do sketch, com a mesma cautela e consulta ao desenvolvedor.
 
 Reaproveite com leitura e adaptação, não com cópia cega:
 
