@@ -15,4 +15,5 @@
 - [Roteiro](roadmap.md)
 - [Plano do trabalho final](plano/index.md)
   - [Divisão e ordem do trabalho](plano/divisao.md)
+  - [Decisões do plano](plano/decisoes.md)
   - [Pedido original](plano/pedido-original.md)

@@ -4,45 +4,63 @@ Esta página mostra quem faz o quê, o que precisa existir antes de as três fre
 
 ## Frentes
 
-Cada frente é um conjunto de tarefas de uma pessoa. Os pesos são uma estimativa de esforço relativo, não horas: uma tarefa de peso 6 deve dar cerca do dobro do trabalho de uma de peso 3. As três frentes somam 14.
+Cada frente é um conjunto de tarefas de uma pessoa. Os pesos são uma estimativa de esforço relativo, não horas: uma tarefa de peso 6 deve dar cerca do dobro do trabalho de uma de peso 3. Eles incluem as obrigações das ADRs listadas abaixo, mas não cópia externa, expurgo, verificação periódica nem testes de carga, que dependem da decisão sobre o alcance das ADRs. Se algo disso entrar, rebalanceie.
 
 | Pessoa | Frente | Total |
 | :--- | :--- | :---: |
-| A | Início do registro e captura de tela | 14 |
-| B | Vídeo e consulta dos registros | 14 |
-| C | Organizações | 14 |
+| A | Captura de tela e evidência | 22 |
+| B | Vídeo e consulta dos registros | 22 |
+| C | Organizações e créditos | 23 |
 
 Os nomes de A, B e C ainda não foram atribuídos. Cada pessoa entrega o backend, a tela, os testes e a documentação da sua frente.
 
-O peso igual não significa risco igual. A frente C parece a mais arriscada: não foi vista no `veridt-sketch` uma base para organizações, e uma falha de isolamento pode passar despercebida.
-
-### A: início do registro e captura de tela
+### A: captura de tela e evidência
 
 | Tarefa | O que entregar | Peso |
 | :--- | :--- | :---: |
-| REQ 08, iniciar registro | O usuário informa o endereço do site e o título e começa a capturar uma tela ou um vídeo de navegação. | 8 |
-| REQ 11, concluir captura de tela | A captura da tela termina e o registro fica concluído. | 5 |
-| REQ 11, confirmar captura por e-mail | O usuário recebe um e-mail avisando que a captura terminou. | 1 |
-
-O REQ 08 pesa mais porque monta o caminho que as outras tarefas de registro usam. O PDF numera dois requisitos como REQ 11, por isso o número se repete.
+| REQ 08, iniciar registro | O usuário informa o endereço do site e o título. O serviço de captura cria o registro, controla os estados, usa a reserva de créditos e enfileira a captura de tela. | 8 |
+| Gerador de evidência | Worker de captura de tela, hashes, metadados técnicos, manifesto assinado e armazenamento imutável. O vídeo usa o mesmo gerador. | 8 |
+| Isolamento da captura | Navegador novo por captura, em rede que bloqueia endereços internos. | 3 |
+| REQ 11, concluir captura de tela | A captura termina, o manifesto é conferido e o registro fica concluído. | 3 |
 
 ### B: vídeo e consulta dos registros
 
 | Tarefa | O que entregar | Peso |
 | :--- | :--- | :---: |
-| REQ 09, concluir gravação | O usuário encerra a gravação do vídeo de navegação. | 6 |
-| REQ 10, confirmar gravação por e-mail | O usuário recebe um e-mail avisando que a gravação terminou. | 2 |
-| REQ 12, listar registros | Uma tela com os registros do usuário: título, início, fim, detalhes e status. | 3 |
-| REQ 13, ver detalhes | Uma tela com um registro: identificador, título, início, fim, tipos e quantidade de imagens e vídeos e usuário responsável. | 3 |
+| Vídeo de navegação, REQ 08 e REQ 09 | Reservar um navegador, transmitir a navegação pelo gateway, gravar e concluir. | 10 |
+| REQ 10 e REQ 11, e-mails | Aviso de conclusão de vídeo e de tela, com o hash do manifesto. | 2 |
+| REQ 12, listar registros | Tela com título, início, fim, detalhes e status. | 3 |
+| REQ 13, ver detalhes | Tela com identificador, título, início, fim, tipos e quantidade de imagens e vídeos e usuário responsável. | 3 |
+| Cópia de leitura e auditoria | Serviço de registros atualizado por eventos e trilha de auditoria só de inclusão. | 4 |
 
-### C: organizações
+### C: organizações e créditos
 
 | Tarefa | O que entregar | Peso |
 | :--- | :--- | :---: |
 | Demanda 1, usuários e papéis | Criar organização, convidar uma conta já cadastrada e aplicar os papéis admin, funcionário e consultor. Cada usuário pertence a no máximo uma organização. | 8 |
-| Demanda 2, créditos e evidências compartilhados | Carteira de créditos e acervo da organização, separados dos pessoais. Os três papéis consultam o acervo; só admin e funcionário compram créditos e gravam pela organização. | 6 |
+| Demanda 2, créditos e evidências compartilhados | Carteira e acervo da organização, separados dos pessoais. Os três papéis consultam o acervo; só admin e funcionário compram créditos e gravam pela organização. | 6 |
+| Reserva de créditos | Livro-razão, reserva, consumo, devolução e expiração, para a carteira pessoal e a da organização. | 6 |
+| Testes de isolamento | Acesso cruzado entre organizações e consumo simultâneo do mesmo saldo. | 3 |
 
-As regras completas estão na [ADR-012](../evolucao-adrs/ADR-012-organizacoes-vinculos-autorizacao.md) e na [ADR-013](../evolucao-adrs/ADR-013-titularidade-acervo-creditos.md).
+As regras das organizações estão na [ADR-012](../evolucao-adrs/ADR-012-organizacoes-vinculos-autorizacao.md) e na [ADR-013](../evolucao-adrs/ADR-013-titularidade-acervo-creditos.md).
+
+## O que as ADRs já determinam
+
+Valem as ADR-001 a ADR-011 da RottyWheels, com as mudanças das [ADRs locais de evolução](../evolucao-adrs/index.md) (ADR-012 a ADR-016). Não são pontos a decidir de novo.
+
+| Assunto | Regra | Frente | Origem |
+| :--- | :--- | :---: | :--- |
+| Dono do registro | A captura cria o registro, muda seu estado e guarda o manifesto. Registros mantém uma cópia somente de leitura, atualizada por eventos. | A, B | [ADR-009](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-009-extensibilidade-manutenibilidade.md) |
+| Estados | Na fila (só captura de tela), em andamento, concluído, falhou e cancelado. Captura interrompida não é refeita. | A, B | [ADR-002](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-002-integridade-auditabilidade-evidencias.md) |
+| Créditos do registro | Reserva síncrona no início; consumo ou devolução por evento, com outbox e sem repetição. Reservas presas expiram. | C, A | [ADR-003](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-003-confiabilidade-transacional-pagamentos.md), [ADR-005](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-005-disponibilidade-tolerancia-falhas.md) |
+| Evidência | Captura no servidor, hash SHA-256, manifesto com metadados técnicos, assinatura, hora do servidor em UTC e armazenamento imutável. | A, B | [ADR-002](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-002-integridade-auditabilidade-evidencias.md) |
+| Execução | Fila para captura de tela; reserva de um navegador para vídeo, transmitido pelo proxy do gateway. | A, B | [ADR-004](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-004-escalabilidade-elasticidade-captura.md) |
+| Isolamento da captura | Navegador novo por captura, em rede que bloqueia endereços internos. | A, B | [ADR-001](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-001-seguranca.md) |
+| Autorização | Gateway e serviços validam o token e o acesso ao recurso. Nas organizações, valem vínculo e papel. | Todas | [ADR-001](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-001-seguranca.md), [ADR-012](../evolucao-adrs/ADR-012-organizacoes-vinculos-autorizacao.md) |
+| Eventos | Há um catálogo com produtor e consumidores. Cada mensagem leva tipo, versão, identificador e data. Evento novo entra no catálogo antes do uso. | Todas | [ADR-008](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-008-interoperabilidade.md) |
+| E-mail de conclusão | Sai do evento de captura concluída, para vídeo e tela, com o hash do manifesto. | B | [ADR-002](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-002-integridade-auditabilidade-evidencias.md), [ADR-008](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-008-interoperabilidade.md) |
+| Auditoria | Os serviços publicam eventos de auditoria; Registros grava em tabela só de inclusão. | Todas | [ADR-002](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-002-integridade-auditabilidade-evidencias.md) |
+| Contexto organizacional | Carteiras e acervos separados, autor registrado e contexto validado também em eventos e tarefas. Banco compartilhado com isolamento lógico. | C | [ADR-013](../evolucao-adrs/ADR-013-titularidade-acervo-creditos.md), [ADR-014](../evolucao-adrs/ADR-014-isolamento-banco-compartilhado.md) |
 
 ## Etapa 0: base comum
 
@@ -51,72 +69,26 @@ As regras completas estão na [ADR-012](../evolucao-adrs/ADR-012-organizacoes-vi
 | Item | Situação | O que significa |
 | :--- | :--- | :--- |
 | Novo escopo no `AGENTS.md` | Feito | O arquivo de plano já permite os REQ 08 a 13 e as demandas 1 e 2. |
-| Esqueleto dos serviços | Feito | `services/capture` e `services/records` sobem no Docker Compose e respondem só `GET /v1/health`. Não têm banco, fila nem regra de negócio. |
-| Modelo do registro | Pendente de decisão | Os dados que cada registro e cada débito de crédito guardam. |
-| Eventos entre serviços | Pendente de decisão | As mensagens em `packages/events`. |
-| Rotas no gateway | Pendente de decisão | Sem elas, a interface não alcança os serviços novos. |
-| E-mail de conclusão | Pendente de decisão | A base do envio usado pelos REQ 10 e 11. |
-| Responsável pelas decisões comuns | Pendente de decisão | Quem decide o que afeta mais de uma frente. |
+| Esqueleto dos serviços | Feito | `services/capture` e `services/records` sobem no Docker Compose e respondem só `GET /v1/health`. |
+| Modelo do registro | Decidido, a implementar | Campos e estados do registro. |
+| Eventos entre serviços | Decidido, a implementar | Nomes e campos comuns em `packages/events`. |
+| Rotas no gateway | Parcial | Os caminhos estão definidos; o detalhe, não. |
+| E-mail de conclusão | Decidido, a implementar | Envio usado pelos REQ 10 e 11. |
+| Alcance das ADRs nesta entrega | Pendente | Quais obrigações serão implementadas. |
+| Responsável pelas decisões comuns | Pendente | Quem decide o que afeta mais de uma frente. |
 
 ## Decisões pendentes
 
-Nenhuma está tomada. Feche as quatro primeiras antes de começar o trabalho em paralelo.
+O que já foi decidido está em [Decisões do plano](decisoes.md). As abaixo são da equipe, porque mudam o tamanho do trabalho ou a segurança.
 
-### 1. Modelo do registro
-
-**O que é:** a definição dos dados de cada captura ou gravação, como título, endereço do site, datas de início e fim, status, tipo (tela ou vídeo) e titular.
-
-**Por que importa:** as três frentes leem ou gravam esses dados. Mudar o modelo depois exige migrar o banco e ajustar o código de todos.
-
-**A responder:**
-
-- Por quais estados um registro passa, do início até a conclusão ou a falha?
-- Como marcar se o registro é pessoal ou da organização, e quem foi o autor?
-- Qual serviço é dono de cada dado, entre captura, registros e créditos?
-
-### 2. Rotas no gateway
-
-**O que é:** os endereços HTTP que a interface chama para iniciar, concluir, listar e detalhar registros.
-
-**Por que importa:** são um contrato entre a tela e o serviço. Com ele fechado, uma pessoa faz a tela enquanto outra faz o backend.
-
-**A responder:**
-
-- Quais são os caminhos, os dados de entrada, as respostas e os erros?
-- Como a requisição informa se a ação é pessoal ou da organização?
-- Como o serviço confirma que o usuário pertence à organização e tem o papel necessário?
-
-### 3. Eventos entre serviços
-
-**O que é:** as mensagens que um serviço publica e outro consome pela fila. Por exemplo, o serviço de captura avisa que terminou, e o de registros atualiza a listagem.
-
-**Por que importa:** nenhum serviço importa o código de outro. Os eventos são a forma de integrar o que acontece depois de uma ação.
-
-**A responder:**
-
-- Quais eventos existem e quais campos cada um leva?
-- Quem publica e quem consome cada um?
-- Como o evento informa o titular e a organização?
-
-### 4. E-mail de conclusão
-
-**O que é:** o aviso dos REQ 10 e 11, enviado pelo serviço de notificação quando recebe um evento de conclusão.
-
-**Por que importa:** o envio é quase igual para vídeo e tela, mas está nas frentes A e B. Sem combinar, podem surgir duas implementações. Esta decisão depende da decisão sobre eventos.
-
-**A responder:**
-
-- Há um evento para vídeo e tela ou um para cada?
-- Em um registro de organização, quem recebe o e-mail?
-- Quem implementa a base que as duas frentes usam?
-
-### 5. Responsável pelas decisões comuns
-
-**O que é:** a pessoa que dá a palavra final quando uma escolha afeta mais de uma frente.
-
-**Por que importa:** evita que cada frente siga um caminho diferente ou fique parada esperando consenso.
-
-**A responder:** quem será?
+| Decisão | O que responder | Quando |
+| :--- | :--- | :--- |
+| Alcance das ADRs nesta entrega | Cópia externa, expurgo, verificação periódica (ADR-006 e ADR-007), testes de carga e cofre de chaves entram? O que ficar de fora precisa ser registrado em sala? | Antes do trabalho em paralelo |
+| Contexto organizacional | Como a requisição informa se a ação é pessoal ou da organização, e como cada serviço confirma o vínculo e o papel? | Antes do trabalho em paralelo |
+| Reserva de créditos | Qual é o contrato interno entre captura (A) e créditos (C)? | Antes do trabalho em paralelo |
+| Detalhe das rotas | Quais operações, entradas, respostas e erros em `/v1/captures` e `/v1/records`? | Antes do trabalho em paralelo |
+| Ciclo de vida da organização | Validade de convite, efeito da saída de um membro, último admin e pendências da [ADR-016](../evolucao-adrs/ADR-016-limitacoes-acompanhamento-formalizacao.md) | Antes dos fluxos afetados |
+| Responsável pelas decisões comuns | Quem dá a palavra final? | Antes do trabalho em paralelo |
 
 ## Dependências
 
@@ -124,6 +96,7 @@ Uma dependência é algo que precisa estar pronto antes de outra tarefa poder se
 
 | Quem espera | O que espera | O que dá para fazer enquanto isso |
 | :--- | :--- | :--- |
-| B, no REQ 09 | O início do registro (REQ 08), de A | Fazer os REQ 12 e 13 com dados de teste. |
-| C, no compartilhamento de evidências | Os registros prontos, de A e B | Fazer papéis, convites e carteira da organização, depois da etapa 0. |
-| A e B, nos e-mails | A base do e-mail de conclusão | Fazer a captura e a gravação sem o aviso. |
+| A, no REQ 08 | A reserva de créditos, de C | Usar uma reserva falsa que siga o contrato combinado. C entrega a reserva pessoal antes das organizações. |
+| B, no vídeo | O início do registro e o gerador de evidência, de A | Fazer a transmissão do navegador, os REQ 12 e 13 com dados de teste e a auditoria. |
+| B, no e-mail de tela | O evento de captura concluída, de A | Enviar a partir de um evento de teste. |
+| C, no acervo compartilhado | Os registros prontos, de A e B | Fazer papéis, convites, carteiras e reserva, depois da etapa 0. |

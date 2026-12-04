@@ -11,4 +11,5 @@ Com os REQ 01 a 05, são 12 dos 16 títulos do PDF (75%), contando os dois REQ 1
 | Página | O que responde |
 | :--- | :--- |
 | [Divisão e ordem do trabalho](divisao.md) | Quem faz o quê, em que ordem e o que falta decidir |
+| [Decisões do plano](decisoes.md) | Modelo do registro, rotas, eventos e e-mail já definidos |
 | [Pedido original](pedido-original.md) | O que o desenvolvedor pediu no início do projeto |
