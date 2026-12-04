@@ -113,6 +113,30 @@ services:
       timeout: 5s
       retries: 40
 
+  capture:
+    build:
+      context: .
+      dockerfile: services/capture/Dockerfile
+    environment:
+      TZ: America/Sao_Paulo
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  records:
+    build:
+      context: .
+      dockerfile: services/records/Dockerfile
+    environment:
+      TZ: America/Sao_Paulo
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
   gateway:
     build:
       context: .
