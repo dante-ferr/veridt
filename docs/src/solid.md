@@ -34,7 +34,7 @@ Nome de função, arquivo de teste espelhando um caso de uso já aceito, e a dir
 
 ### Base das frentes
 
-Captura e registros dependem de `MembershipPort`, e captura também de `CreditReservationPort`, para as frentes avançarem com substitutos (inversão de dependência). A porta de persistência fica para quem implementar cada serviço.
+Captura e registros dependem de `MembershipPort`, e captura também de `CreditReservationPort`, para as frentes avançarem com substitutos (inversão de dependência). A porta de persistência fica para quem implementar cada serviço. Em registros ela é uma só, `RecordStore`, como nos demais serviços.
 
 ### Interface web
 

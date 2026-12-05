@@ -23,3 +23,10 @@ model RecordView {
   @@index([organizationId, startedAt])
   @@map("record_views")
 }
+
+model ProcessedEvent {
+  id          String   @id
+  processedAt DateTime @map("processed_at")
+
+  @@map("processed_events")
+}

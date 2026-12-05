@@ -5,6 +5,11 @@ import { RequestAccess } from './api/request-access'
 import { MembershipPort } from './application/membership'
 import { Config } from './infrastructure/config'
 import { FakeMembership } from './infrastructure/fake-membership'
+import { PrismaRecordStore } from './infrastructure/prisma-record-store'
+import { PrismaService } from './infrastructure/prisma.service'
+import { RecordEventConsumer } from './infrastructure/record-event-consumer'
+import { RecordStore } from './application/record-store'
+import { ListRecords } from './application/list-records'
 
 @Module({
   controllers: [HealthController, RecordsController],
@@ -16,6 +21,10 @@ import { FakeMembership } from './infrastructure/fake-membership'
       inject: [Config],
     },
     RequestAccess,
+    PrismaService,
+    { provide: RecordStore, useClass: PrismaRecordStore },
+    RecordEventConsumer,
+    { provide: ListRecords, useFactory: (store: RecordStore) => new ListRecords(store), inject: [RecordStore] },
   ],
 })
 export class AppModule {}

@@ -144,6 +144,7 @@ services:
       dockerfile: services/records/Dockerfile
     environment:
       DATABASE_URL: postgresql://records:${RECORDS_DB_PASSWORD:-records_local}@postgres:5432/veridt?schema=records
+      RABBIT_URL: amqp://veridt:${RABBITMQ_PASSWORD:-veridt_local}@rabbitmq:5672
       JWKS_URL: http://identity:3000/v1/keys/jwks
       JWT_ISSUER: veridt-identity
       JWT_AUDIENCE: veridt
@@ -151,6 +152,8 @@ services:
       FAKE_ORGANIZATION_ROLE: ${FAKE_ORGANIZATION_ROLE:-consultant}
       TZ: America/Sao_Paulo
     depends_on:
+      rabbitmq:
+        condition: service_healthy
       postgres:
         condition: service_healthy
       identity:

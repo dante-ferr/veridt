@@ -1,6 +1,6 @@
 # Decisões do plano
 
-Decisões tomadas em 2026-12-04 para as três frentes. Seguem as ADRs; nenhuma delas é desviada. Nada aqui está implementado.
+Decisões tomadas em 2026-12-04 para as três frentes. Seguem as ADRs; nenhuma delas é desviada. Está implementada só a lista (`GET /v1/records`).
 
 ## ADRs
 
@@ -65,6 +65,8 @@ O contrato da chamada síncrona entre captura e créditos:
 
 Consumo, devolução, livro-razão e expiração seguem a ADR-003 e a ADR-005. A frente C implementa o serviço; a frente A pode usar uma reserva falsa com o mesmo contrato até ele ficar pronto.
 
+O nome do usuário responsável (REQ 13) vai no evento: `RecordCreated` leva `authorName`, publicado pela captura, e registros guarda o nome da época. Decidido em 2026-12-05; ainda não está no contrato de `packages/events`. A frente A precisa saber.
+
 ## Rotas
 
 O gateway expõe capturas em `/v1/captures` e consultas em `/v1/records`.
@@ -77,6 +79,10 @@ O gateway expõe capturas em `/v1/captures` e consultas em `/v1/records`.
 | `POST /v1/captures/:id/cancel` | Cancela e devolve o crédito | A, B |
 | `GET /v1/records` | Lista paginada, do mais recente para o mais antigo: título, início, fim, detalhes e estado (REQ 12) | B |
 | `GET /v1/records/:id` | Acrescenta identificador, tipos, número de imagens e vídeos e usuário responsável (REQ 13) | B |
+
+A lista aceita `page` (padrão 1) e `pageSize` (padrão 20, máximo 100) e responde `items`, `total`, `page` e `pageSize`. Cada item tem `id`, `title`, `status`, `startedAt` e `finishedAt`.
+
+Nenhum evento avisa que uma captura de tela saiu da fila. Na cópia de leitura ela fica `queued` até terminar; é um ponto a combinar com a frente A.
 
 Todas levam o access token e, pela organização, o `X-Org-Id`. Os erros usam o formato atual, `error` e `message`:
 
