@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { Wordmark } from "@/components/brand/wordmark";
 import { RecordField } from "@/components/records/record-field";
 import { RemoteScreen } from "@/components/records/remote-screen";
@@ -13,13 +13,19 @@ import { Hint } from "@/components/ui/hint";
 import { Input } from "@/components/ui/input";
 import { StateBadge } from "@/components/ui/state-badge";
 import { Text } from "@/components/ui/text";
+import { useCancelRecord } from "@/hooks/records/use-cancel-record";
+import { useConcludeRecord } from "@/hooks/records/use-conclude-record";
 import { useVideoSession } from "@/hooks/records/use-video-session";
+import { errorMessage } from "@/lib/api-error";
 import { formatDateTimeUtc } from "@/lib/format";
 import { addressSchema, type AddressForm } from "./video-session-schema";
 
 const limitSeconds = 15 * 60;
 
 const endings: Record<string, string> = {
+  concluded: "Registro concluído.",
+  cancelled: "Registro cancelado.",
+  disconnected: "A conexão caiu e a sessão foi encerrada.",
   expired: "O tempo máximo da sessão terminou.",
   not_found: "Não há sessão aberta para este registro.",
   busy: "Esta sessão já está aberta em outra janela.",
@@ -48,6 +54,13 @@ export default function VideoSessionPage() {
   const session = useVideoSession(id);
   const elapsed = useElapsedSeconds(session.startedAt);
   const live = session.status === "live";
+  const navigate = useNavigate();
+  const concludeRecord = useConcludeRecord();
+  const cancelRecord = useCancelRecord();
+  const finishing = concludeRecord.isPending || cancelRecord.isPending;
+  const finishError = concludeRecord.error ?? cancelRecord.error;
+  const finish = (action: typeof concludeRecord) =>
+    action.mutate(id, { onSuccess: () => navigate(`/records/${id}`) });
   const {
     register,
     handleSubmit,
@@ -79,10 +92,28 @@ export default function VideoSessionPage() {
             </>
           ) : null}
         </div>
-        <Button variant="outline" asChild>
-          <Link to="/records">Sair da sessão</Link>
-        </Button>
+        {live || finishing ? (
+          <div className="flex gap-3">
+            <Button
+              variant="danger"
+              disabled={finishing}
+              onClick={() => finish(cancelRecord)}
+            >
+              Cancelar
+            </Button>
+            <Button disabled={finishing} onClick={() => finish(concludeRecord)}>
+              Concluir gravação
+            </Button>
+          </div>
+        ) : (
+          <Button variant="outline" asChild>
+            <Link to={`/records/${id}`}>Ver registro</Link>
+          </Button>
+        )}
       </header>
+      {finishError ? (
+        <Alert className="px-6 pt-4">{errorMessage(finishError)}</Alert>
+      ) : null}
       <div className="mx-auto grid w-full max-w-[1900px] items-start gap-5 px-6 py-6 lg:grid-cols-[minmax(0,1fr)_260px]">
         <div className="mx-auto w-full max-w-[max(640px,calc((100svh-220px)*16/9))] overflow-hidden rounded border-2 border-seal bg-surface">
           <form
@@ -115,7 +146,9 @@ export default function VideoSessionPage() {
               {...register("url")}
             />
           </form>
-          {errors.url ? <Alert className="p-3">{errors.url.message}</Alert> : null}
+          {errors.url ? (
+            <Alert className="p-3">{errors.url.message}</Alert>
+          ) : null}
           {session.status === "ended" ? (
             <Alert className="p-6">
               {endings[session.reason ?? ""] ??

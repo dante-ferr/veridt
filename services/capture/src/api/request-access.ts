@@ -14,7 +14,7 @@ export class RequestAccess {
     private readonly membership: MembershipPort,
   ) {}
 
-  async from(authorization: string | undefined, organizationId: string | undefined): Promise<RequestContext> {
+  async from(authorization: string | undefined, organizationId: string | undefined): Promise<RequestContext & { accessToken: string }> {
     const [scheme, token] = authorization?.split(' ') ?? []
     if (scheme !== 'Bearer' || !token) throw unauthenticated()
     this.jwks ??= remoteJwks(this.config.jwksUrl)
@@ -27,7 +27,7 @@ export class RequestAccess {
       accessToken: token,
     })
     if (!context) throw httpError(403, 'forbidden', 'You cannot act for this organization.')
-    return context
+    return { ...context, accessToken: token }
   }
 }
 

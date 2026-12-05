@@ -34,7 +34,7 @@ Nome de função, arquivo de teste espelhando um caso de uso já aceito, e a dir
 
 ### Base das frentes
 
-Captura e registros dependem de `MembershipPort`, e captura também de `CreditReservationPort`, para as frentes avançarem com substitutos (inversão de dependência). A porta de persistência fica para quem implementar cada serviço. Em registros ela é uma só, `RecordStore`, como nos demais serviços. A consulta à Identidade fica atrás de `AuthorDirectory` (registros) e `ContactDirectory` (notificação). No worker de vídeo, a sessão depende de `RemoteBrowser` e `AuditPublisher`; ele não usa NestJS.
+Captura e registros dependem de `MembershipPort`, e captura também de `CreditReservationPort`, para as frentes avançarem com substitutos (inversão de dependência). A porta de persistência fica para quem implementar cada serviço. Em registros ela é uma só, `RecordStore`, como nos demais serviços. A consulta à Identidade fica atrás de `AuthorDirectory` (registros) e `ContactDirectory` (notificação). No worker de vídeo, a sessão depende de `RemoteBrowser` e `AuditPublisher`; ele não usa NestJS. Na captura há um caso de uso por ação, sobre `CaptureStore`, `VideoBrowsers` e `AddressPolicy`.
 
 ### Interface web
 

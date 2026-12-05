@@ -88,7 +88,9 @@ export default function RecordDetailPage() {
               <Card>
                 <Heading level="h2">Integridade</Heading>
                 <ManifestHash hash={record.manifestHash} />
-                <Hint>Este hash foi enviado por e-mail ao responsável na conclusão.</Hint>
+                <Hint>
+                  Este hash foi enviado por e-mail ao responsável na conclusão.
+                </Hint>
               </Card>
             ) : null}
           </div>

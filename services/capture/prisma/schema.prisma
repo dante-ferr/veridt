@@ -23,3 +23,12 @@ model CaptureRecord {
   @@index([organizationId, startedAt])
   @@map("records")
 }
+
+model Outbox {
+  id        String   @id
+  type      String
+  payload   Json
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("outbox")
+}

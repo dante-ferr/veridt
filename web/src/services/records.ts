@@ -1,11 +1,7 @@
 import { http } from "@/lib/http";
 
 export type RecordStatus =
-  | "queued"
-  | "in_progress"
-  | "completed"
-  | "failed"
-  | "cancelled";
+  "queued" | "in_progress" | "completed" | "failed" | "cancelled";
 
 export type RecordListItem = {
   id: string;
@@ -43,4 +39,25 @@ export async function listRecords(page: number): Promise<RecordPage> {
     params: { page },
   });
   return data;
+}
+
+export type NewRecord = { kind: RecordKind; title: string; url: string };
+
+export async function startRecord(
+  input: NewRecord,
+): Promise<{ id: string; status: RecordStatus }> {
+  // Waits for the server browser to open the page.
+  const { data } = await http.post<{ id: string; status: RecordStatus }>(
+    "/captures",
+    input,
+  );
+  return data;
+}
+
+export async function concludeRecord(id: string): Promise<void> {
+  await http.post(`/captures/${id}/conclude`);
+}
+
+export async function cancelRecord(id: string): Promise<void> {
+  await http.post(`/captures/${id}/cancel`);
 }

@@ -127,6 +127,9 @@ services:
       dockerfile: services/capture/Dockerfile
     environment:
       DATABASE_URL: postgresql://capture:${CAPTURE_DB_PASSWORD:-capture_local}@postgres:5432/veridt?schema=capture
+      RABBIT_URL: amqp://veridt:${RABBITMQ_PASSWORD:-veridt_local}@rabbitmq:5672
+      # No evidence is generated yet: concluding is for local development only.
+      CONCLUDE_WITHOUT_EVIDENCE: ${CONCLUDE_WITHOUT_EVIDENCE:-true}
       JWKS_URL: http://identity:3000/v1/keys/jwks
       JWT_ISSUER: veridt-identity
       JWT_AUDIENCE: veridt
@@ -134,6 +137,8 @@ services:
       FAKE_ORGANIZATION_ROLE: ${FAKE_ORGANIZATION_ROLE:-consultant}
       TZ: America/Sao_Paulo
     depends_on:
+      rabbitmq:
+        condition: service_healthy
       postgres:
         condition: service_healthy
       identity:
@@ -181,7 +186,6 @@ services:
       JWKS_URL: http://identity:3000/v1/keys/jwks
       JWT_ISSUER: veridt-identity
       JWT_AUDIENCE: veridt
-      VIDEO_DEV_SESSIONS: ${VIDEO_DEV_SESSIONS:-true}
       TZ: America/Sao_Paulo
     # Single use: it exits after a session and starts clean.
     restart: unless-stopped

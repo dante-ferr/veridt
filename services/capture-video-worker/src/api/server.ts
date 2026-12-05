@@ -1,34 +1,17 @@
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import { createServer } from 'node:http'
 import { WebSocketServer, type WebSocket } from 'ws'
-import type { SessionInfo, VideoSession } from '../application/video-session'
+import type { VideoSession } from '../application/video-session'
 import { parseCommand } from '../domain/command'
 
 export type ServerOptions = {
   verify: (token: string) => Promise<{ sub: string }>
   current: () => VideoSession | null
-  // Absent outside development: the capture API will be the one to open sessions.
-  openDevSession?: (info: SessionInfo) => Promise<boolean>
 }
 
-export function buildServer({ verify, current, openDevSession }: ServerOptions) {
+export function buildServer({ verify, current }: ServerOptions) {
   const server = createServer((request, response) => {
-    handle(request, response).catch(() => response.writeHead(500).end())
+    response.writeHead(request.url === '/health' ? 200 : 404).end()
   })
-
-  async function handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
-    if (request.url === '/health') {
-      response.writeHead(200).end('ok')
-      return
-    }
-    if (request.method === 'POST' && request.url === '/dev/sessions' && openDevSession) {
-      let body = ''
-      for await (const chunk of request) body += chunk
-      const opened = await openDevSession(JSON.parse(body) as SessionInfo)
-      response.writeHead(opened ? 201 : 409).end()
-      return
-    }
-    response.writeHead(404).end()
-  }
 
   const sockets = new WebSocketServer({ server, maxPayload: 16_384 })
   sockets.on('connection', (socket, request) => {

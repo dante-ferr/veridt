@@ -2,6 +2,8 @@ import type { OrganizationRole } from '../application/membership'
 
 export class Config {
   constructor(
+    readonly rabbitUrl: string,
+    readonly concludeWithoutEvidence: boolean,
     readonly jwksUrl: string,
     readonly issuer: string,
     readonly audience: string,
@@ -11,6 +13,8 @@ export class Config {
 
   static read(): Config {
     return new Config(
+      required('RABBIT_URL'),
+      process.env.CONCLUDE_WITHOUT_EVIDENCE === 'true',
       required('JWKS_URL'),
       process.env.JWT_ISSUER ?? 'veridt-identity',
       process.env.JWT_AUDIENCE ?? 'veridt',

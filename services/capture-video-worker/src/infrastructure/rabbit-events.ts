@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import amqp, { type ConfirmChannel } from 'amqplib'
-import { auditEventRecorded } from '@veridt/events'
-import type { AuditPublisher, SessionOwner } from '../application/ports'
+import { auditEventRecorded, captureErrored, type RecordEvent } from '@veridt/events'
+import type { AuditPublisher, FailurePublisher, SessionOwner } from '../application/ports'
 
 const exchange = 'veridt.events'
 
-export class RabbitAudit implements AuditPublisher {
+export class RabbitEvents implements AuditPublisher, FailurePublisher {
   private channel: Promise<ConfirmChannel> | null = null
 
   constructor(private readonly url: string) {}
@@ -25,6 +25,22 @@ export class RabbitAudit implements AuditPublisher {
         detail,
       },
     })
+    await this.send(event)
+  }
+
+  async errored(owner: SessionOwner, reason: string): Promise<void> {
+    await this.send(
+      captureErrored.parse({
+        type: 'CaptureErrored',
+        version: 1,
+        id: randomUUID(),
+        occurredAt: new Date().toISOString(),
+        data: { recordId: owner.recordId, authorId: owner.accountId, organizationId: owner.organizationId, reason },
+      }),
+    )
+  }
+
+  private async send(event: RecordEvent): Promise<void> {
     const channel = await this.connect()
     channel.publish(exchange, event.type, Buffer.from(JSON.stringify(event)), { persistent: true })
     await channel.waitForConfirms()

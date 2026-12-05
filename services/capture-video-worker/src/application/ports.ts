@@ -12,6 +12,10 @@ export interface RemoteBrowser {
 
 export type SessionOwner = { recordId: string; accountId: string; organizationId: string | null }
 
+export interface FailurePublisher {
+  errored(owner: SessionOwner, reason: string): Promise<void>
+}
+
 export interface AuditPublisher {
   publish(owner: SessionOwner, action: string, detail: Record<string, string>): Promise<void>
 }
