@@ -28,6 +28,7 @@ export type RecordDetail = RecordListItem & {
   url: string;
   kind: RecordKind;
   authorName: string | null;
+  manifestHash: string | null;
   imageCount: number;
   videoCount: number;
 };

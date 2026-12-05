@@ -1,6 +1,6 @@
 # Base para trabalhar em paralelo
 
-O que já existe no repositório e por onde cada frente começa. Dos requisitos novos, só a lista e os detalhes de registros (REQ 12 e 13) funcionam.
+O que já existe no repositório e por onde cada frente começa. Dos requisitos novos, a lista e os detalhes de registros (REQ 12 e 13) e o e-mail de conclusão (REQ 10 e 11) funcionam, ainda sem a captura.
 
 ## Preparar o ambiente
 
@@ -35,7 +35,7 @@ A captura ainda não publica eventos. Com o projeto no ar e uma conta confirmada
 make test-records EMAIL=voce@exemplo.com
 ```
 
-Cada execução acrescenta outros cinco. O script `scripts/publish-test-records.mjs` é só de desenvolvimento.
+Cada execução acrescenta outros cinco e envia o e-mail de conclusão de um deles, visível no Mailpit. O script `scripts/publish-test-records.mjs` é só de desenvolvimento.
 
 ## O que está pronto
 
@@ -80,4 +80,3 @@ Trabalhe em uma branch por entrega pequena. Ao mudar um contrato (evento, rota o
 | :--- | :---: |
 | Caminho da consulta de vínculo na Identidade | C e A, B |
 | Caminho HTTP da reserva de créditos | C e A |
-| Como a notificação obtém o e-mail do autor, que o evento não leva | B |

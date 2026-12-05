@@ -25,7 +25,6 @@ export const recordCreated = event('RecordCreated', {
   url: z.string().url(),
   kind: recordKind,
   status: recordStatus,
-  authorName: z.string().min(1),
   startedAt: z.string().datetime(),
 })
 
@@ -71,6 +70,7 @@ export const recordEvent = z.discriminatedUnion('type', [
   auditEventRecorded,
 ])
 
+export type CaptureCompletedEvent = z.infer<typeof captureCompleted>
 export type RecordEvent = z.infer<typeof recordEvent>
 export type RecordKind = z.infer<typeof recordKind>
 export type RecordStatus = z.infer<typeof recordStatus>

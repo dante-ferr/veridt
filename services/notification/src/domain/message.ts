@@ -1,9 +1,10 @@
-import type { EmailEvent } from '@veridt/events'
+import type { CaptureCompletedEvent, EmailEvent } from '@veridt/events'
 
 export type OutboundEmail = {
   to: string
   subject: string
   text: string
+  html?: string
 }
 
 export function buildMessage(event: EmailEvent, origin: string): OutboundEmail {
@@ -36,4 +37,68 @@ export function buildMessage(event: EmailEvent, origin: string): OutboundEmail {
       link.toString(),
     ].join('\n'),
   }
+}
+
+export function completionMessage(
+  event: CaptureCompletedEvent,
+  contact: { fullName: string; email: string },
+  origin: string,
+): OutboundEmail {
+  const { recordId, title, url, kind, finishedAt, manifestHash } = event.data
+  const greeting = `Olá, ${contact.fullName.split(' ')[0]}. O registro abaixo foi concluído.`
+  const keep = 'Ele serve como comprovante externo, com data, para conferir depois que a evidência não mudou.'
+  const footer = 'Você recebeu esta mensagem porque iniciou um registro no Veridit. Mensagem automática, não responda.'
+  const fields: [string, string][] = [
+    ['Título', title],
+    ['Id do registro', recordId],
+    ['Tipo', kind === 'screenshot' ? 'Captura de tela' : 'Vídeo de navegação'],
+    ['Fim', `${finishedAt.slice(0, 19).replace('T', ' ')} UTC`],
+    ['Endereço do site', url],
+  ]
+  const link = new URL(`/records/${recordId}`, origin).toString()
+  return {
+    to: contact.email,
+    subject: `Registro concluído: ${title}`,
+    text: [
+      greeting,
+      '',
+      ...fields.map(([label, value]) => `${label}: ${value}`),
+      '',
+      `Hash do manifesto (SHA-256): ${manifestHash}`,
+      '',
+      `Guarde este e-mail. ${keep}`,
+      '',
+      link,
+      '',
+      footer,
+    ].join('\n'),
+    html: `<!doctype html>
+<html lang="pt-BR"><body style="margin:0;padding:32px 16px;background:#f6f4ef;color:#1b2430;font-family:'IBM Plex Sans','Segoe UI',sans-serif;font-size:14px">
+<div style="max-width:590px;margin:0 auto;padding:32px;background:#ffffff;border:1px solid #d6d2c8;border-radius:4px">
+<p style="font-size:20px;font-weight:600;margin:0 0 24px">Veridit</p>
+<h1 style="font-size:24px;margin:0 0 16px">Sua captura foi concluída</h1>
+<p style="font-size:16px">${escapeHtml(greeting)}</p>
+<table style="border-collapse:collapse;margin:16px 0">${fields
+      .map(
+        ([label, value]) =>
+          `<tr><td style="padding:4px 24px 4px 0;color:#5b6573;vertical-align:top;white-space:nowrap">${label}</td><td style="padding:4px 0;word-break:break-all">${escapeHtml(value)}</td></tr>`,
+      )
+      .join('')}</table>
+<div style="background:#dceae9;border-radius:4px;padding:12px 16px">
+<div style="font-weight:600">Hash do manifesto <span style="color:#0f4c5c;font-weight:400">SHA-256</span></div>
+<div style="font-family:'IBM Plex Mono',monospace;word-break:break-all;margin-top:6px">${manifestHash}</div>
+</div>
+<p><strong>Guarde este e-mail.</strong> ${keep}</p>
+<p style="margin:24px 0"><a href="${escapeHtml(link)}" style="display:inline-block;background:#0f4c5c;color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:4px">Ver registro</a></p>
+<p style="color:#5b6573;font-size:12px;margin:0">Por segurança, o link pede login.</p>
+</div>
+<p style="max-width:590px;margin:16px auto 0;text-align:center;color:#5b6573;font-size:12px">${footer}</p>
+</body></html>`,
+  }
+}
+
+// Title, URL and name come from users.
+function escapeHtml(value: string): string {
+  const entities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+  return value.replace(/[&<>"']/g, (char) => entities[char] ?? char)
 }

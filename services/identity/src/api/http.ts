@@ -204,7 +204,8 @@ export class InternalAccountsController {
   }
 
   private async lookup(id: string, token: string | undefined, kind: 'contact' | 'report') {
-    if (!sameSecret(token, this.config.serviceToken)) {
+    const accepted = kind === 'contact' ? this.config.contactTokens : [this.config.serviceToken]
+    if (!accepted.some((expected) => sameSecret(token, expected))) {
       throw new HttpException({ error: 'unauthenticated', message: 'Sign in to continue.' }, 401)
     }
     const profile = kind === 'contact' ? await this.store.findContact(id) : await this.store.findReportProfile(id)

@@ -10,7 +10,7 @@ describe('changeFrom', () => {
     const change = changeFrom({
       ...envelope,
       type: 'RecordCreated',
-      data: { ...owner, title: 'Title', url: 'https://example.com', kind: 'screenshot', status: 'queued', authorName: 'Author', startedAt: envelope.occurredAt },
+      data: { ...owner, title: 'Title', url: 'https://example.com', kind: 'screenshot', status: 'queued', startedAt: envelope.occurredAt },
     })
     expect(change).toMatchObject({ type: 'create', record: { id: 'record', status: 'queued', finishedAt: null } })
   })

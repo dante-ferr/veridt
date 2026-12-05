@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { RecordStatusBadge } from "@/components/records/record-status-badge";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
+import { Hint } from "@/components/ui/hint";
 import {
   Table,
   TableBody,
@@ -25,11 +27,22 @@ export default function RecordsPage() {
     ? Math.max(1, Math.ceil(records.total / records.pageSize))
     : 1;
 
+  const first = records ? (records.page - 1) * records.pageSize + 1 : 0;
+  const last = records ? first + records.items.length - 1 : 0;
+
   return (
     <>
-      <Heading size="page" level="h1">
-        Registros
-      </Heading>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <Heading size="page" level="h1">
+            Registros realizados
+          </Heading>
+          <Hint>Horários em UTC · ordenados pela data de início</Hint>
+        </div>
+        <Button asChild>
+          <Link to="/records/new">Iniciar registro</Link>
+        </Button>
+      </div>
       {recordsQuery.isPending ? <Text muted>Carregando registros…</Text> : null}
       {recordsQuery.isError ? (
         <Alert>{errorMessage(recordsQuery.error)}</Alert>
@@ -42,13 +55,22 @@ export default function RecordsPage() {
               <TableHead>Início (UTC)</TableHead>
               <TableHead>Fim (UTC)</TableHead>
               <TableHead>Estado</TableHead>
-              <TableHead>Detalhes</TableHead>
+              <TableHead>
+                <span className="sr-only">Detalhes</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {records.items.map((record) => (
-              <TableRow key={record.id}>
-                <TableCell>{record.title}</TableCell>
+              <TableRow key={record.id} className="hover:bg-seal-tint">
+                <TableCell className="font-sans whitespace-normal">
+                  <span className="block text-[15px] font-medium">
+                    {record.title}
+                  </span>
+                  <span className="block text-xs text-ink-muted">
+                    {record.id}
+                  </span>
+                </TableCell>
                 <TableCell>{formatDateTimeUtc(record.startedAt)}</TableCell>
                 <TableCell>
                   {record.finishedAt
@@ -59,7 +81,12 @@ export default function RecordsPage() {
                   <RecordStatusBadge status={record.status} />
                 </TableCell>
                 <TableCell>
-                  <TextLink to={`/records/${record.id}`}>Ver detalhes</TextLink>
+                  <TextLink to={`/records/${record.id}`}>
+                    {record.status === "queued" ||
+                    record.status === "in_progress"
+                      ? "Acompanhar"
+                      : "Detalhes"}
+                  </TextLink>
                 </TableCell>
               </TableRow>
             ))}
@@ -71,25 +98,27 @@ export default function RecordsPage() {
           </TableBody>
         </Table>
       ) : null}
-      {pageCount > 1 ? (
-        <div className="flex items-center justify-end gap-3">
-          <Button
-            variant="outline"
-            disabled={page <= 1}
-            onClick={() => setPage(page - 1)}
-          >
-            Anterior
-          </Button>
-          <Text muted>
-            Página {page} de {pageCount}
-          </Text>
-          <Button
-            variant="outline"
-            disabled={page >= pageCount}
-            onClick={() => setPage(page + 1)}
-          >
-            Próxima
-          </Button>
+      {records && records.total > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Hint>
+            Mostrando {first}–{last} de {records.total} registros
+          </Hint>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              disabled={page <= 1}
+              onClick={() => setPage(page - 1)}
+            >
+              Anterior
+            </Button>
+            <Button
+              variant="outline"
+              disabled={page >= pageCount}
+              onClick={() => setPage(page + 1)}
+            >
+              Próxima
+            </Button>
+          </div>
         </div>
       ) : null}
     </>

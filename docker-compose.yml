@@ -51,6 +51,8 @@ services:
       JWT_ISSUER: veridt-identity
       JWT_AUDIENCE: veridt
       IDENTITY_SERVICE_TOKEN: ${IDENTITY_SERVICE_TOKEN:-identity_service_local}
+      NOTIFICATION_SERVICE_TOKEN: ${NOTIFICATION_SERVICE_TOKEN:-notification_service_local}
+      RECORDS_SERVICE_TOKEN: ${RECORDS_SERVICE_TOKEN:-records_service_local}
       COOKIE_SECURE: "false"
       TZ: America/Sao_Paulo
     volumes:
@@ -73,6 +75,8 @@ services:
     environment:
       DATABASE_URL: postgresql://notification:${NOTIFICATION_DB_PASSWORD:-notification_local}@postgres:5432/veridt?schema=notification
       RABBIT_URL: amqp://veridt:${RABBITMQ_PASSWORD:-veridt_local}@rabbitmq:5672
+      IDENTITY_URL: http://identity:3000
+      NOTIFICATION_SERVICE_TOKEN: ${NOTIFICATION_SERVICE_TOKEN:-notification_service_local}
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
       SMTP_FROM: Veridt <no-reply@localhost>
@@ -145,6 +149,8 @@ services:
     environment:
       DATABASE_URL: postgresql://records:${RECORDS_DB_PASSWORD:-records_local}@postgres:5432/veridt?schema=records
       RABBIT_URL: amqp://veridt:${RABBITMQ_PASSWORD:-veridt_local}@rabbitmq:5672
+      IDENTITY_URL: http://identity:3000
+      RECORDS_SERVICE_TOKEN: ${RECORDS_SERVICE_TOKEN:-records_service_local}
       JWKS_URL: http://identity:3000/v1/keys/jwks
       JWT_ISSUER: veridt-identity
       JWT_AUDIENCE: veridt

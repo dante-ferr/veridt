@@ -23,7 +23,7 @@ export class PrismaRecordStore extends RecordStore {
         // A final state never changes.
         await tx.recordView.updateMany({
           where: { id: change.recordId, status: { in: unfinished } },
-          data: { status: change.status, finishedAt: change.finishedAt },
+          data: { status: change.status, finishedAt: change.finishedAt, manifestHash: change.manifestHash },
         })
       }
       await tx.processedEvent.create({ data: { id: eventId, processedAt: new Date() } })

@@ -1,6 +1,6 @@
 # Decisões do plano
 
-Decisões tomadas em 2026-12-04 para as três frentes. Seguem as ADRs; nenhuma delas é desviada. Estão implementadas só a lista e os detalhes (`GET /v1/records` e `/v1/records/:id`).
+Decisões tomadas em 2026-12-04 para as três frentes. Seguem as ADRs; nenhuma delas é desviada. Estão implementados a lista, os detalhes (`GET /v1/records` e `/v1/records/:id`) e o e-mail de conclusão.
 
 ## ADRs
 
@@ -65,10 +65,6 @@ O contrato da chamada síncrona entre captura e créditos:
 
 Consumo, devolução, livro-razão e expiração seguem a ADR-003 e a ADR-005. A frente C implementa o serviço; a frente A pode usar uma reserva falsa com o mesmo contrato até ele ficar pronto.
 
-O nome do usuário responsável (REQ 13) vai no evento: `RecordCreated` leva `authorName`, publicado pela captura, e registros guarda o nome da época. Decidido em 2026-12-05. A frente A precisa preencher o campo.
-
-Os detalhes respondem `id`, `title`, `url`, `kind`, `status`, `startedAt`, `finishedAt`, `authorName`, `imageCount` e `videoCount`. Cada registro tem um só tipo: um registro concluído conta um arquivo do seu tipo, e os demais contam zero.
-
 ## Rotas
 
 O gateway expõe capturas em `/v1/captures` e consultas em `/v1/records`.
@@ -83,6 +79,10 @@ O gateway expõe capturas em `/v1/captures` e consultas em `/v1/records`.
 | `GET /v1/records/:id` | Acrescenta identificador, tipos, número de imagens e vídeos e usuário responsável (REQ 13) | B |
 
 A lista aceita `page` (padrão 1) e `pageSize` (padrão 20, máximo 100) e responde `items`, `total`, `page` e `pageSize`. Cada item tem `id`, `title`, `status`, `startedAt` e `finishedAt`.
+
+Os detalhes respondem `id`, `title`, `url`, `kind`, `status`, `startedAt`, `finishedAt`, `authorName` (nulo se a Identidade não responder), `manifestHash` (nulo antes da conclusão), `imageCount` e `videoCount`. Cada registro tem um só tipo: um registro concluído conta um arquivo do seu tipo, e os demais contam zero.
+
+A lista, os detalhes e o e-mail de conclusão seguem os layouts 04, 08 e 15 de [`docs/telas`](https://github.com/RottyWheels/ESA_Trabalho/tree/main/docs/telas). Ficou de fora o que depende de outra frente ou de outro requisito: arquivos capturados, identificador `REG-AAAA-N`, início no e-mail, validade da assinatura, busca, filtro e downloads.
 
 Nenhum evento avisa que uma captura de tela saiu da fila. Na cópia de leitura ela fica `queued` até terminar; é um ponto a combinar com a frente A.
 
@@ -167,4 +167,17 @@ Os eventos sobre um registro levam `recordId`, `authorId` e `organizationId`.
 
 ## E-mail de conclusão
 
-Um único evento, `CaptureCompleted`, serve para vídeo e tela. O e-mail vai para o autor do registro, também em registro de organização, e leva o hash do manifesto. A frente B implementa o envio.
+Um único evento, `CaptureCompleted`, serve para vídeo e tela. O e-mail vai para o autor do registro, também em registro de organização, e leva o hash do manifesto. A notificação consome o evento na fila `notification.capture`; falhas são repetidas com espera crescente por cerca de 13 minutos e depois vão para `notification.capture.dlq`.
+
+## Nome e e-mail do autor
+
+Decidido em 2026-12-05. Os eventos não levam nome nem e-mail, e o access token também não. Quem precisa consulta `GET /v1/internal/accounts/:id/contact` na Identidade, com timeout e disjuntor:
+
+| Serviço | Usa para | Sem resposta |
+| :--- | :--- | :--- |
+| Registros | Usuário responsável (REQ 13) | Os detalhes mostram "—" |
+| Notificação | Endereço do e-mail de conclusão | A mensagem tenta de novo |
+
+Cada chamador tem a própria credencial (`RECORDS_SERVICE_TOKEN`, `NOTIFICATION_SERVICE_TOKEN`), aceita só nessa rota (ADR-001, item 15). `IDENTITY_SERVICE_TOKEN` continua valendo só para os dados de relatório. O nome mostrado é o atual, não o da época do registro.
+
+**Limitação:** a chamada da notificação à Identidade não está entre as que as ADR-001 e ADR-005 listam.

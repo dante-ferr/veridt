@@ -15,12 +15,11 @@ function fail(message) {
   process.exit(1)
 }
 
-const account = compose(
+const authorId = compose(
   ['postgres', 'psql', '-U', 'veridt', '-d', 'veridt', '-tA', '-v', `email=${email.trim().toLowerCase()}`],
-  "SELECT json_build_object('id', id, 'name', full_name) FROM identity.accounts WHERE email = :'email';",
+  "SELECT id FROM identity.accounts WHERE email = :'email';",
 )
-if (!account) fail(`Nenhuma conta com o e-mail ${email}.`)
-const { id: authorId, name: authorName } = JSON.parse(account)
+if (!authorId) fail(`Nenhuma conta com o e-mail ${email}.`)
 
 const minutesAgo = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString()
 const event = (type, data) => ({ type, version: 1, id: randomUUID(), occurredAt: new Date().toISOString(), data })
@@ -37,7 +36,7 @@ const events = samples.flatMap(({ title, kind, minutes, end }) => {
   const owner = { recordId: randomUUID(), authorId, organizationId: null }
   const url = 'https://example.com/'
   const status = kind === 'screenshot' ? 'queued' : 'in_progress'
-  const created = event('RecordCreated', { ...owner, title, url, kind, status, authorName, startedAt: minutesAgo(minutes) })
+  const created = event('RecordCreated', { ...owner, title, url, kind, status, startedAt: minutesAgo(minutes) })
   if (!end) return [created]
   const finishedAt = minutesAgo(minutes - 1)
   const extra = end === 'CaptureCompleted' ? { title, url, kind, manifestHash: 'a'.repeat(64) } : {}

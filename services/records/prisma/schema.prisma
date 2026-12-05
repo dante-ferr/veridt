@@ -15,10 +15,10 @@ model RecordView {
   kind           String
   status         String
   authorId       String    @map("author_id")
-  authorName     String?   @map("author_name")
   organizationId String?   @map("organization_id")
   startedAt      DateTime  @map("started_at")
   finishedAt     DateTime? @map("finished_at")
+  manifestHash   String?   @map("manifest_hash")
 
   @@index([authorId, startedAt])
   @@index([organizationId, startedAt])

@@ -2,15 +2,24 @@ import { StateBadge } from "@/components/ui/state-badge";
 import type { RecordStatus } from "@/services/records";
 
 const recordStatuses = {
-  queued: { code: "NA FILA", tone: "neutral" },
-  in_progress: { code: "EM ANDAMENTO", tone: "pending" },
-  completed: { code: "CONCLUÍDO", tone: "ok" },
-  failed: { code: "FALHOU", tone: "fail" },
-  cancelled: { code: "CANCELADO", tone: "neutral" },
+  queued: { code: "NA_FILA", label: "Na fila", tone: "neutral" },
+  in_progress: { code: "EM_ANDAMENTO", label: "Em andamento", tone: "pending" },
+  completed: { code: "CONCLUIDO", label: "Concluído", tone: "ok" },
+  failed: { code: "FALHOU", label: "Falhou", tone: "fail" },
+  cancelled: { code: "CANCELADO", label: "Cancelado", tone: "neutral" },
 } as const;
 
-function RecordStatusBadge({ status }: { status: RecordStatus }) {
-  return <StateBadge {...recordStatuses[status]} />;
+function RecordStatusBadge({
+  status,
+  labelled = false,
+}: {
+  status: RecordStatus;
+  labelled?: boolean;
+}) {
+  const { code, label, tone } = recordStatuses[status];
+  return (
+    <StateBadge code={code} tone={tone} label={labelled ? label : undefined} />
+  );
 }
 
 export { RecordStatusBadge };

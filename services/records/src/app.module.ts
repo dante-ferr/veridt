@@ -8,6 +8,8 @@ import { FakeMembership } from './infrastructure/fake-membership'
 import { PrismaRecordStore } from './infrastructure/prisma-record-store'
 import { PrismaService } from './infrastructure/prisma.service'
 import { RecordEventConsumer } from './infrastructure/record-event-consumer'
+import { AuthorDirectory } from './application/author-directory'
+import { IdentityAuthorDirectory } from './infrastructure/identity-author-directory'
 import { RecordStore } from './application/record-store'
 import { ListRecords } from './application/list-records'
 import { ShowRecord } from './application/show-record'
@@ -26,7 +28,16 @@ import { ShowRecord } from './application/show-record'
     { provide: RecordStore, useClass: PrismaRecordStore },
     RecordEventConsumer,
     { provide: ListRecords, useFactory: (store: RecordStore) => new ListRecords(store), inject: [RecordStore] },
-    { provide: ShowRecord, useFactory: (store: RecordStore) => new ShowRecord(store), inject: [RecordStore] },
+    {
+      provide: AuthorDirectory,
+      useFactory: (config: Config) => new IdentityAuthorDirectory(config.identityUrl, config.serviceToken),
+      inject: [Config],
+    },
+    {
+      provide: ShowRecord,
+      useFactory: (store: RecordStore, authors: AuthorDirectory) => new ShowRecord(store, authors),
+      inject: [RecordStore, AuthorDirectory],
+    },
   ],
 })
 export class AppModule {}
