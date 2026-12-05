@@ -7,9 +7,17 @@ export type RecordSummary = {
   kind: RecordKind
   status: RecordStatus
   authorId: string
+  // null only in copies created before the event carried it.
+  authorName: string | null
   organizationId: string | null
   startedAt: Date
   finishedAt: Date | null
+}
+
+// A record has a single kind, and only a completed one has its file.
+export function fileCounts({ kind, status }: Pick<RecordSummary, 'kind' | 'status'>) {
+  const files = status === 'completed' ? 1 : 0
+  return { imageCount: kind === 'screenshot' ? files : 0, videoCount: kind === 'navigation_video' ? files : 0 }
 }
 
 export type RecordChange =

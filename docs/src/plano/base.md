@@ -1,6 +1,6 @@
 # Base para trabalhar em paralelo
 
-O que já existe no repositório e por onde cada frente começa. Dos requisitos novos, só a lista de registros (REQ 12) funciona.
+O que já existe no repositório e por onde cada frente começa. Dos requisitos novos, só a lista e os detalhes de registros (REQ 12 e 13) funcionam.
 
 ## Preparar o ambiente
 
@@ -25,7 +25,7 @@ make dev
 3. Crie uma conta, confirme pelo Mailpit (`http://localhost:8025`) e entre.
 4. O menu mostra **Organizações**. Essa tela, **Novo registro** e os detalhes ainda são vazios.
 
-Sem funcionalidade nova, o esperado nas rotas é: sem login, 401; `/v1/records` com login, 200; `/v1/records/:id` e `/v1/captures` com login, 501; com um `X-Org-Id` que não é o substituto, 403; `/v1/organizations/me`, 404.
+Sem funcionalidade nova, o esperado nas rotas é: sem login, 401; `/v1/records` com login, 200; `/v1/records/:id` inexistente, 404; `/v1/captures` com login, 501; com um `X-Org-Id` que não é o substituto, 403; `/v1/organizations/me`, 404.
 
 ## Testar a lista de registros
 
@@ -43,7 +43,7 @@ Cada execução acrescenta outros cinco. O script `scripts/publish-test-records.
 | :--- | :--- | :--- |
 | Eventos | `packages/events/src/records.ts` | Esquemas definidos; ninguém publica |
 | Captura | `services/capture` | Estados do registro, tabela, rotas com autenticação que respondem 501 |
-| Registros | `services/records` | Cópia de leitura atualizada por eventos e lista (REQ 12); detalhes respondem 501 |
+| Registros | `services/records` | Cópia de leitura atualizada por eventos com lista e detalhes (REQ 12 e 13) |
 | Gateway | `gateway/src/routes.ts` | Rotas de captura, registros e organizações; repassa `X-Org-Id` |
 | Interface | `web/src/pages` | Telas vazias de detalhes, vídeo e organizações; `organization-context-store` envia `X-Org-Id` |
 

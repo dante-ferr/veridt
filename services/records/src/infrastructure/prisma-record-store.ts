@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common'
 import type { RecordKind, RecordStatus } from '@veridt/events'
 import { RecordStore, type PageRequest, type RecordOwner } from '../application/record-store'
 import type { RecordChange, RecordSummary } from '../domain/record-change'
+import type { RecordView } from '../../generated/client'
 import { PrismaService } from './prisma.service'
 
 const unfinished: RecordStatus[] = ['queued', 'in_progress']
@@ -30,10 +31,13 @@ export class PrismaRecordStore extends RecordStore {
     })
   }
 
+  async find(owner: RecordOwner, id: string): Promise<RecordSummary | null> {
+    const row = await this.prisma.recordView.findFirst({ where: { ...ownedBy(owner), id } })
+    return row && toSummary(row)
+  }
+
   async list(owner: RecordOwner, { page, pageSize }: PageRequest): Promise<{ items: RecordSummary[]; total: number }> {
-    const where = owner.organizationId
-      ? { organizationId: owner.organizationId }
-      : { organizationId: null, authorId: owner.accountId }
+    const where = ownedBy(owner)
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.recordView.findMany({
         where,
@@ -43,7 +47,14 @@ export class PrismaRecordStore extends RecordStore {
       }),
       this.prisma.recordView.count({ where }),
     ])
-    const items = rows.map((row) => ({ ...row, kind: row.kind as RecordKind, status: row.status as RecordStatus }))
-    return { items, total }
+    return { items: rows.map(toSummary), total }
   }
+}
+
+function ownedBy({ accountId, organizationId }: RecordOwner) {
+  return organizationId ? { organizationId } : { organizationId: null, authorId: accountId }
+}
+
+function toSummary(row: RecordView): RecordSummary {
+  return { ...row, kind: row.kind as RecordKind, status: row.status as RecordStatus }
 }

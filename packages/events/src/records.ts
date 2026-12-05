@@ -25,6 +25,7 @@ export const recordCreated = event('RecordCreated', {
   url: z.string().url(),
   kind: recordKind,
   status: recordStatus,
+  authorName: z.string().min(1),
   startedAt: z.string().datetime(),
 })
 

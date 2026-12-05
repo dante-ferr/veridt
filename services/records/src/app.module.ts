@@ -10,6 +10,7 @@ import { PrismaService } from './infrastructure/prisma.service'
 import { RecordEventConsumer } from './infrastructure/record-event-consumer'
 import { RecordStore } from './application/record-store'
 import { ListRecords } from './application/list-records'
+import { ShowRecord } from './application/show-record'
 
 @Module({
   controllers: [HealthController, RecordsController],
@@ -25,6 +26,7 @@ import { ListRecords } from './application/list-records'
     { provide: RecordStore, useClass: PrismaRecordStore },
     RecordEventConsumer,
     { provide: ListRecords, useFactory: (store: RecordStore) => new ListRecords(store), inject: [RecordStore] },
+    { provide: ShowRecord, useFactory: (store: RecordStore) => new ShowRecord(store), inject: [RecordStore] },
   ],
 })
 export class AppModule {}

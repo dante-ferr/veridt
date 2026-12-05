@@ -22,6 +22,21 @@ export type RecordPage = {
   pageSize: number;
 };
 
+export type RecordKind = "screenshot" | "navigation_video";
+
+export type RecordDetail = RecordListItem & {
+  url: string;
+  kind: RecordKind;
+  authorName: string | null;
+  imageCount: number;
+  videoCount: number;
+};
+
+export async function getRecord(id: string): Promise<RecordDetail> {
+  const { data } = await http.get<RecordDetail>(`/records/${id}`);
+  return data;
+}
+
 export async function listRecords(page: number): Promise<RecordPage> {
   const { data } = await http.get<RecordPage>("/records", {
     params: { page },

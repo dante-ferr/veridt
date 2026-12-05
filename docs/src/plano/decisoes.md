@@ -1,6 +1,6 @@
 # Decisões do plano
 
-Decisões tomadas em 2026-12-04 para as três frentes. Seguem as ADRs; nenhuma delas é desviada. Está implementada só a lista (`GET /v1/records`).
+Decisões tomadas em 2026-12-04 para as três frentes. Seguem as ADRs; nenhuma delas é desviada. Estão implementadas só a lista e os detalhes (`GET /v1/records` e `/v1/records/:id`).
 
 ## ADRs
 
@@ -65,7 +65,9 @@ O contrato da chamada síncrona entre captura e créditos:
 
 Consumo, devolução, livro-razão e expiração seguem a ADR-003 e a ADR-005. A frente C implementa o serviço; a frente A pode usar uma reserva falsa com o mesmo contrato até ele ficar pronto.
 
-O nome do usuário responsável (REQ 13) vai no evento: `RecordCreated` leva `authorName`, publicado pela captura, e registros guarda o nome da época. Decidido em 2026-12-05; ainda não está no contrato de `packages/events`. A frente A precisa saber.
+O nome do usuário responsável (REQ 13) vai no evento: `RecordCreated` leva `authorName`, publicado pela captura, e registros guarda o nome da época. Decidido em 2026-12-05. A frente A precisa preencher o campo.
+
+Os detalhes respondem `id`, `title`, `url`, `kind`, `status`, `startedAt`, `finishedAt`, `authorName`, `imageCount` e `videoCount`. Cada registro tem um só tipo: um registro concluído conta um arquivo do seu tipo, e os demais contam zero.
 
 ## Rotas
 
