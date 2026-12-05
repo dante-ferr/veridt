@@ -10,6 +10,8 @@ services:
       IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:-identity_local}
       NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-notification_local}
       PAYMENTS_DB_PASSWORD: ${PAYMENTS_DB_PASSWORD:-payments_local}
+      CAPTURE_DB_PASSWORD: ${CAPTURE_DB_PASSWORD:-capture_local}
+      RECORDS_DB_PASSWORD: ${RECORDS_DB_PASSWORD:-records_local}
       TZ: America/Sao_Paulo
     volumes:
       - postgres-data:/var/lib/postgresql/data
@@ -118,7 +120,18 @@ services:
       context: .
       dockerfile: services/capture/Dockerfile
     environment:
+      DATABASE_URL: postgresql://capture:${CAPTURE_DB_PASSWORD:-capture_local}@postgres:5432/veridt?schema=capture
+      JWKS_URL: http://identity:3000/v1/keys/jwks
+      JWT_ISSUER: veridt-identity
+      JWT_AUDIENCE: veridt
+      FAKE_ORGANIZATION_ID: ${FAKE_ORGANIZATION_ID:-}
+      FAKE_ORGANIZATION_ROLE: ${FAKE_ORGANIZATION_ROLE:-consultant}
       TZ: America/Sao_Paulo
+    depends_on:
+      postgres:
+        condition: service_healthy
+      identity:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 3s
@@ -130,7 +143,18 @@ services:
       context: .
       dockerfile: services/records/Dockerfile
     environment:
+      DATABASE_URL: postgresql://records:${RECORDS_DB_PASSWORD:-records_local}@postgres:5432/veridt?schema=records
+      JWKS_URL: http://identity:3000/v1/keys/jwks
+      JWT_ISSUER: veridt-identity
+      JWT_AUDIENCE: veridt
+      FAKE_ORGANIZATION_ID: ${FAKE_ORGANIZATION_ID:-}
+      FAKE_ORGANIZATION_ROLE: ${FAKE_ORGANIZATION_ROLE:-consultant}
       TZ: America/Sao_Paulo
+    depends_on:
+      postgres:
+        condition: service_healthy
+      identity:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 3s
@@ -146,6 +170,8 @@ services:
     environment:
       IDENTITY_URL: http://identity:3000
       PAYMENTS_URL: http://payments:3000
+      CAPTURE_URL: http://capture:3000
+      RECORDS_URL: http://records:3000
       JWKS_URL: http://identity:3000/v1/keys/jwks
       JWT_ISSUER: veridt-identity
       JWT_AUDIENCE: veridt
@@ -155,6 +181,10 @@ services:
       identity:
         condition: service_healthy
       payments:
+        condition: service_healthy
+      capture:
+        condition: service_healthy
+      records:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]

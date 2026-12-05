@@ -15,17 +15,35 @@ const routes: Record<string, RouteClass> = {
   'POST /v1/credit-orders': 'protected',
   'GET /v1/me': 'protected',
   'POST /v1/sessions/logout': 'public',
+  'POST /v1/captures': 'protected',
+  'GET /v1/records': 'protected',
+  'POST /v1/organizations': 'protected',
+  'GET /v1/organizations/me': 'protected',
+  'GET /v1/organizations/me/members': 'protected',
+  'POST /v1/organizations/me/invites': 'protected',
+  'POST /v1/invites/accept': 'protected',
 }
+
+const withId: [string, RegExp][] = [
+  ['GET', /^\/v1\/credit-orders\/[0-9a-f-]{36}$/],
+  ['GET', /^\/v1\/captures\/[0-9a-f-]{36}$/],
+  ['POST', /^\/v1\/captures\/[0-9a-f-]{36}\/(conclude|cancel)$/],
+  ['GET', /^\/v1\/records\/[0-9a-f-]{36}$/],
+  ['PATCH', /^\/v1\/organizations\/me\/members\/[0-9a-f-]{36}$/],
+  ['DELETE', /^\/v1\/organizations\/me\/(members|invites)\/[0-9a-f-]{36}$/],
+]
 
 export function classifyRoute(method: string, path: string): RouteClass {
   const clean = path.split('?')[0] ?? path
   const exact = routes[`${method.toUpperCase()} ${clean}`]
   if (exact) return exact
-  if (method === 'GET' && /^\/v1\/credit-orders\/[0-9a-f-]{36}$/.test(clean)) return 'protected'
+  if (withId.some(([verb, path]) => verb === method.toUpperCase() && path.test(clean))) return 'protected'
   return 'missing'
 }
 
-export function upstreamFor(path: string): 'identity' | 'payments' {
+export type Upstream = 'identity' | 'payments' | 'capture' | 'records'
+
+export function upstreamFor(path: string): Upstream {
   const clean = path.split('?')[0] ?? path
   if (
     clean.startsWith('/v1/credit-packages') ||
@@ -34,6 +52,8 @@ export function upstreamFor(path: string): 'identity' | 'payments' {
   ) {
     return 'payments'
   }
+  if (/^\/v1\/captures(\/|$)/.test(clean)) return 'capture'
+  if (/^\/v1\/records(\/|$)/.test(clean)) return 'records'
   return 'identity'
 }
 

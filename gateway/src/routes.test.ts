@@ -35,6 +35,17 @@ describe('routes', () => {
     expect(upstreamFor('/v1/me')).toBe('identity')
   })
 
+  it('protects and forwards capture, record, and organization routes', () => {
+    const id = '4f0b1a0e-6d2c-4a1e-9b55-0c2a6d9e1f10'
+    expect(classifyRoute('POST', `/v1/captures/${id}/conclude`)).toBe('protected')
+    expect(classifyRoute('GET', `/v1/records/${id}`)).toBe('protected')
+    expect(classifyRoute('DELETE', `/v1/organizations/me/invites/${id}`)).toBe('protected')
+    expect(classifyRoute('DELETE', `/v1/records/${id}`)).toBe('missing')
+    expect(upstreamFor(`/v1/captures/${id}`)).toBe('capture')
+    expect(upstreamFor('/v1/records')).toBe('records')
+    expect(upstreamFor('/v1/organizations/me')).toBe('identity')
+  })
+
   it('blocks the request after the limit inside the window', () => {
     const buckets = new Map<string, { count: number; resetAt: number }>()
     for (let n = 0; n < 20; n += 1) {

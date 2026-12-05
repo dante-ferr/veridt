@@ -14,9 +14,13 @@ COPY services/records/package.json services/records/
 COPY gateway/package.json gateway/
 COPY web/package.json web/
 RUN npm install -g npm@12.2.1 && npm ci
+COPY packages packages
 COPY services/capture services/capture
-RUN npm run build -w services/capture
+RUN npm run build -w packages/events \
+  && npm run build -w packages/auth \
+  && npm exec -w services/capture -- prisma generate \
+  && npm run build -w services/capture
+RUN chmod +x /app/services/capture/docker-entrypoint.sh
 ENV NODE_ENV=production
 EXPOSE 3000
-WORKDIR /app/services/capture
-CMD ["node", "dist/main.js"]
+ENTRYPOINT ["/app/services/capture/docker-entrypoint.sh"]

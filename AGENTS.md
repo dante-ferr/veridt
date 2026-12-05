@@ -5,7 +5,9 @@ This file is the project plan. Agents and developers follow it until the develop
 ## Current state
 
 - REQ 01–05 are implemented: backend plus screens in `web/` (Vite, React, TypeScript, Tailwind, shadcn/ui).
-- Scope was expanded on 2026-12-03 ([final work plan](docs/src/plano/index.md)). `services/capture` and `services/records` are health-only skeletons.
+- Scope was expanded on 2026-12-03 ([final work plan](docs/src/plano/index.md)). `services/capture` and `services/records` authenticate and answer 501; see [plano/base.md](docs/src/plano/base.md) for the shared base and the temporary fakes.
+- Work is split into three fronts ([divisao.md](docs/src/plano/divisao.md)). Before implementing any new requirement, read [plano/decisoes.md](docs/src/plano/decisoes.md): record model, `X-Org-Id`, membership lookup, credit reservation, routes, events, video protocol, organization rules, and known limitations. None of it is implemented yet.
+- Organization closure is out of this delivery.
 
 ## Scope
 
@@ -32,11 +34,13 @@ Out of scope until explicitly requested: REQ 06, 07, 14, 15 and demands 3 and 4.
 Never copy files, diagrams, screens, or the PDF from the reference repository; link to it. Read there:
 
 - [veridit-req.pdf](https://github.com/RottyWheels/ESA_Trabalho/blob/main/veridit-req.pdf), [README.md](https://github.com/RottyWheels/ESA_Trabalho/blob/main/README.md)
-- ADRs: [001](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-001-seguranca.md), [003](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-003-confiabilidade-transacional-pagamentos.md), [008](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-008-interoperabilidade.md), [009](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-009-extensibilidade-manutenibilidade.md), [011](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-011-estilo-arquitetural-service-based.md)
+- All reference [ADRs](https://github.com/RottyWheels/ESA_Trabalho/tree/main/docs/adr); most relevant: [001](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-001-seguranca.md), [003](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-003-confiabilidade-transacional-pagamentos.md), [008](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-008-interoperabilidade.md), [009](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-009-extensibilidade-manutenibilidade.md), [011](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-011-estilo-arquitetural-service-based.md)
 - [componentes.md](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/componentes.md), [pacotes.puml](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/diagramas/pacotes.puml)
 - [tecnologias.md](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/tecnologias.md) is only a proposal. The adopted stack is in [decisoes.md](docs/src/decisoes.md); confirm any new language or framework with the developer.
 
 ## Architecture
+
+Do not change or drop anything defined by the ADRs: reference ADR-001–011, as partially replaced by local [ADR-012–016](docs/src/evolucao-adrs/index.md). No ADR may be created or edited: there are no more classroom sessions. If code cannot follow an ADR, ask the developer.
 
 Service-based: web UI, gateway, and one service per context, each with `api`, `application`, `domain`, and `infrastructure` layers. No service imports another. Folder names map to the reference layers; see the [architecture map](docs/src/arquitetura.md).
 

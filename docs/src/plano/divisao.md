@@ -71,14 +71,7 @@ Valem as ADR-001 a ADR-011 da RottyWheels, com as mudanças das [ADRs locais de 
 
 É o que as três frentes compartilham. Fazer isso primeiro, e integrar na `master`, evita que cada pessoa crie a sua versão.
 
-| Item | Situação | O que significa |
-| :--- | :--- | :--- |
-| Novo escopo no `AGENTS.md` | Feito | O arquivo de plano já permite os REQ 08 a 13 e as demandas 1 e 2. |
-| Esqueleto dos serviços | Feito | `services/capture` e `services/records` sobem no Docker Compose e respondem só `GET /v1/health`. |
-| Modelo do registro | Decidido, a implementar | Campos e estados do registro. |
-| Eventos entre serviços | Decidido, a implementar | Nomes e campos comuns em `packages/events`. |
-| Rotas no gateway | Decidido, a implementar | Operações de captura e registros. |
-| E-mail de conclusão | Decidido, a implementar | Envio usado pelos REQ 10 e 11. |
+A base está no código. O estado de cada parte, os substitutos temporários e o primeiro passo de cada frente estão em [Base para trabalhar em paralelo](base.md).
 
 ## Decisões pendentes
 

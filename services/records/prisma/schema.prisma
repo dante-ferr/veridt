@@ -1,0 +1,25 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model RecordView {
+  id             String    @id
+  title          String
+  url            String
+  kind           String
+  status         String
+  authorId       String    @map("author_id")
+  organizationId String?   @map("organization_id")
+  startedAt      DateTime  @map("started_at")
+  finishedAt     DateTime? @map("finished_at")
+
+  @@index([authorId, startedAt])
+  @@index([organizationId, startedAt])
+  @@map("record_views")
+}

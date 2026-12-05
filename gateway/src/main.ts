@@ -1,9 +1,11 @@
 import { remoteJwks, verifyAccessToken } from '@veridt/auth'
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify'
-import { classifyRoute, isRateLimited, tooManyAttempts, upstreamFor } from './routes'
+import { classifyRoute, isRateLimited, tooManyAttempts, upstreamFor, type Upstream } from './routes'
 
 const identityUrl = required('IDENTITY_URL')
 const paymentsUrl = required('PAYMENTS_URL')
+const captureUrl = required('CAPTURE_URL')
+const recordsUrl = required('RECORDS_URL')
 const jwksUrl = required('JWKS_URL')
 const issuer = process.env.JWT_ISSUER ?? 'veridt-identity'
 const audience = process.env.JWT_AUDIENCE ?? 'veridt'
@@ -79,13 +81,15 @@ async function handle(request: FastifyRequest, reply: FastifyReply): Promise<voi
   await proxy(request, reply, upstreamFor(pathOnly))
 }
 
-async function proxy(request: FastifyRequest, reply: FastifyReply, upstreamName: 'identity' | 'payments'): Promise<void> {
-  const base = upstreamName === 'payments' ? paymentsUrl : identityUrl
+async function proxy(request: FastifyRequest, reply: FastifyReply, upstreamName: Upstream): Promise<void> {
+  const base = { identity: identityUrl, payments: paymentsUrl, capture: captureUrl, records: recordsUrl }[upstreamName]
   const headers = new Headers()
   const contentType = request.headers['content-type']
   if (typeof contentType === 'string') headers.set('content-type', contentType)
   if (typeof request.headers.authorization === 'string') headers.set('authorization', request.headers.authorization)
   if (typeof request.headers.cookie === 'string') headers.set('cookie', request.headers.cookie)
+  const organizationId = request.headers['x-org-id']
+  if (typeof organizationId === 'string') headers.set('x-org-id', organizationId)
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD'
   try {
     const upstream = await fetch(new URL(request.url, base), {

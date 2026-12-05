@@ -1,6 +1,6 @@
 # Plano do trabalho final
 
-Divisão do trabalho entre três pessoas. Da base comum, só o escopo e os esqueletos dos serviços estão feitos; nenhum requisito novo está implementado.
+Divisão do trabalho entre três pessoas. A base comum está no código; nenhum requisito novo está implementado.
 
 ## Escopo
 
@@ -12,4 +12,5 @@ Com os REQ 01 a 05, são 12 dos 16 títulos do PDF (75%), contando os dois REQ 1
 | :--- | :--- |
 | [Divisão e ordem do trabalho](divisao.md) | Quem faz o quê, em que ordem e o que falta decidir |
 | [Decisões do plano](decisoes.md) | Modelo do registro, rotas, eventos e e-mail já definidos |
+| [Base para trabalhar em paralelo](base.md) | O que já está no código e por onde cada frente começa |
 | [Pedido original](pedido-original.md) | O que o desenvolvedor pediu no início do projeto |

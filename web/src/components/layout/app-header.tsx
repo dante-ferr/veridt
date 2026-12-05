@@ -7,6 +7,7 @@ const navigation = [
   { to: "/records", label: "Registros" },
   { to: "/records/new", label: "Novo registro" },
   { to: "/credits", label: "Créditos" },
+  { to: "/organization", label: "Organizações" },
   { to: "/account", label: "Minha conta" },
 ];
 

@@ -10,8 +10,11 @@ import RegisterPage from "@/pages/auth/register-page";
 import ResetPasswordPage from "@/pages/auth/reset-password-page";
 import BillingPage from "@/pages/credits/billing-page";
 import CreditsPage from "@/pages/credits/credits-page";
+import OrganizationPage from "@/pages/organization/organization-page";
 import NewRecordPage from "@/pages/records/new-record-page";
+import RecordDetailPage from "@/pages/records/record-detail-page";
 import RecordsPage from "@/pages/records/records-page";
+import VideoSessionPage from "@/pages/records/video-session-page";
 
 export const router = createBrowserRouter([
   {
@@ -31,6 +34,9 @@ export const router = createBrowserRouter([
     children: [
       { path: "/records", element: <RecordsPage /> },
       { path: "/records/new", element: <NewRecordPage /> },
+      { path: "/records/:id", element: <RecordDetailPage /> },
+      { path: "/records/:id/session", element: <VideoSessionPage /> },
+      { path: "/organization", element: <OrganizationPage /> },
       { path: "/credits", element: <CreditsPage /> },
       { path: "/credits/billing", element: <BillingPage /> },
       { path: "/account", element: <AccountPage /> },

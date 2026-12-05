@@ -32,6 +32,10 @@ Nome de função, arquivo de teste espelhando um caso de uso já aceito, e a dir
 | Segregação de interface | Uma porta por serviço: `IdentityStore` e `CreditStore`. Conta, sessão e e-mail não viraram portas separadas. | `services/identity/src/application/identity-store.ts`, `services/payments/src/application/credit-store.ts` |
 | Inversão de dependência | O domínio não importa NestJS nem Prisma. Prisma, JWT, Argon2 e SMTP ficam na infraestrutura. | pastas `domain/` e `infrastructure/` de cada serviço |
 
+### Base das frentes
+
+Captura e registros dependem de `MembershipPort`, e captura também de `CreditReservationPort`, para as frentes avançarem com substitutos (inversão de dependência). A porta de persistência fica para quem implementar cada serviço.
+
 ### Interface web
 
 Decidido em 2026-11-11 pelo desenvolvedor.

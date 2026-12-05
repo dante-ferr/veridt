@@ -1,4 +1,5 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
+import { useOrganizationContextStore } from "@/stores/organization-context-store";
 import { useSessionStore } from "@/stores/session-store";
 
 type RefreshResponse = { accessToken: string; expiresAt: string };
@@ -30,6 +31,8 @@ export function refreshAccessToken(): Promise<string | null> {
 http.interceptors.request.use((config) => {
   const token = useSessionStore.getState().accessToken;
   if (token) config.headers.set("Authorization", `Bearer ${token}`);
+  const { organizationId } = useOrganizationContextStore.getState();
+  if (organizationId) config.headers.set("X-Org-Id", organizationId);
   return config;
 });
 

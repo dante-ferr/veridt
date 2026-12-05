@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+export * from './records'
+
 const envelope = {
   version: z.literal(1),
   id: z.string().uuid(),
