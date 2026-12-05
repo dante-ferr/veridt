@@ -37,6 +37,14 @@ make test-records EMAIL=voce@exemplo.com
 
 Cada execução acrescenta outros cinco e envia o e-mail de conclusão de um deles, visível no Mailpit. O script `scripts/publish-test-records.mjs` é só de desenvolvimento.
 
+## Testar a navegação ao vivo
+
+Abra o endereço que o comando imprimir, logado na conta informada. Sair da tela encerra a sessão.
+
+```bash
+make test-video EMAIL=voce@exemplo.com URL=https://pt.wikipedia.org
+```
+
 ## O que está pronto
 
 | Parte | Onde | Estado |

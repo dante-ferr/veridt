@@ -1,4 +1,4 @@
-.PHONY: help docs-serve test up down logs web-dev dev test-records
+.PHONY: help docs-serve test up down logs web-dev dev test-records test-video
 
 help:
 	@echo "dev         Desenvolvimento local: stack Docker + Vite"
@@ -8,6 +8,7 @@ help:
 	@echo "web-dev     Vite em http://localhost:5173 (a stack precisa estar no ar)"
 	@echo "test        Roda npm test"
 	@echo "test-records EMAIL=...  Publica registros de teste para a conta"
+	@echo "test-video EMAIL=... URL=...  Abre um navegador ao vivo de teste"
 	@echo "docs-serve  Livro em http://localhost:3000"
 
 docs-serve:
@@ -36,3 +37,6 @@ dev:
 
 test-records:
 	node scripts/publish-test-records.mjs "$(EMAIL)"
+
+test-video:
+	node scripts/open-test-video.mjs "$(EMAIL)" "$(URL)"

@@ -27,7 +27,7 @@ O mono-repo tem só o necessário aos REQ 01 a 05:
 | `services/notification` | Notificação | E-mail de confirmação de cadastro e de recuperação de senha |
 | `services/payments` | Créditos e pagamentos | REQ 05, até a fronteira registrada em [Decisões](decisoes.md) |
 
-`services/records` consome os eventos de registro (fila `records.views`) e responde a lista e os detalhes (REQ 12 e 13) e grava a trilha de auditoria. `services/capture` é um esqueleto: autentica e responde 501. Veja a [base](plano/base.md). Relatórios (REQ 14 e 15) ficam fora.
+`services/records` consome os eventos de registro (fila `records.views`) e responde a lista e os detalhes (REQ 12 e 13) e grava a trilha de auditoria. `services/capture-video-worker` roda o navegador do vídeo ao vivo, sem acesso ao banco. `services/capture` é um esqueleto: autentica e responde 501. Veja a [base](plano/base.md). Relatórios (REQ 14 e 15) ficam fora.
 
 ## O que dá para executar hoje
 

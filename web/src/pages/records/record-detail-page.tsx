@@ -1,8 +1,9 @@
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { ManifestHash } from "@/components/records/manifest-hash";
 import { RecordField } from "@/components/records/record-field";
 import { RecordStatusBadge } from "@/components/records/record-status-badge";
 import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Heading } from "@/components/ui/heading";
 import { Hint } from "@/components/ui/hint";
@@ -42,6 +43,14 @@ export default function RecordDetailPage() {
               {record.title}
             </Heading>
             <RecordStatusBadge status={record.status} labelled />
+            {record.kind === "navigation_video" &&
+            record.status === "in_progress" ? (
+              <Button asChild>
+                <Link to={`/records/${record.id}/session`}>
+                  Abrir navegação
+                </Link>
+              </Button>
+            ) : null}
           </div>
           <div className="grid items-start gap-5 lg:grid-cols-[1fr_320px]">
             <Card>

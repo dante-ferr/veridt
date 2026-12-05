@@ -1,11 +1,13 @@
 import { remoteJwks, verifyAccessToken } from '@veridt/auth'
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify'
+import { attachVideoProxy } from './video-proxy'
 import { classifyRoute, isRateLimited, tooManyAttempts, upstreamFor, type Upstream } from './routes'
 
 const identityUrl = required('IDENTITY_URL')
 const paymentsUrl = required('PAYMENTS_URL')
 const captureUrl = required('CAPTURE_URL')
 const recordsUrl = required('RECORDS_URL')
+const videoWorkerUrl = required('VIDEO_WORKER_URL')
 const jwksUrl = required('JWKS_URL')
 const issuer = process.env.JWT_ISSUER ?? 'veridt-identity'
 const audience = process.env.JWT_AUDIENCE ?? 'veridt'
@@ -45,6 +47,7 @@ async function main(): Promise<void> {
   app.all('/*', async (request, reply) => {
     await handle(request, reply)
   })
+  attachVideoProxy(app.server, videoWorkerUrl, (token) => verifyAccessToken(token, keys, { issuer, audience }))
   await app.listen({ port, host: '0.0.0.0' })
   console.log(JSON.stringify({ msg: 'service_ready', service: 'gateway', port }))
 }

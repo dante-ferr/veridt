@@ -111,6 +111,22 @@ Todas levam o access token e, pela organização, o `X-Org-Id`. Os erros usam o 
 
 **Interpretação:** registrar que houve digitação, sem o conteúdo, é tratado como cumprimento da auditoria de ações da ADR-002.
 
+### O que já existe do vídeo
+
+`services/capture-video-worker` abre um navegador, transmite a tela (screencast do Chromium) e recebe os comandos. O gateway repassa o WebSocket depois de validar o token, e o worker valida de novo e confere o dono. A tela segue o layout 07.
+
+| Ponto | Como está |
+| :--- | :--- |
+| Início | Substituto de desenvolvimento: `make test-video` (só com `VIDEO_DEV_SESSIONS=true`). A captura ainda não cria o registro |
+| Uso único | Uma sessão por vez, uma instância; ao terminar, o processo sai e o contêiner reinicia com `/tmp` limpo |
+| Limite | 15 minutos por sessão |
+| Auditoria | `clicked`, `typed`, `scrolled`, `navigated` (sem a consulta do endereço), `went_back` e `reloaded` |
+| Ponteiro | Movimento, botão apertado e solto são repassados (hover, cursor, seleção por arrasto, clique duplo). O movimento não entra na auditoria |
+| Fim da sessão | O navegador é descartado, mas **o registro continua `in_progress`**: falha, conclusão e cancelamento dependem da captura |
+| Gravação | Não grava arquivo; depende do gerador de evidência |
+
+**Limitações antes da entrega:** o bloqueio de endereços internos é feito por requisição e não cobre redirecionamentos nem troca de DNS; a rede separada ainda alcança gateway, Identidade e RabbitMQ, com a credencial geral da fila. O isolamento completo da ADR-001 é da frente A. O pool com várias instâncias (ADR-004) também falta.
+
 ## Rotas de organizações
 
 Ficam na Identidade. O `me` vale porque cada pessoa tem no máximo uma organização.
