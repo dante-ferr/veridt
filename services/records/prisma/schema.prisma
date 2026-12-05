@@ -31,3 +31,17 @@ model ProcessedEvent {
 
   @@map("processed_events")
 }
+
+model AuditEntry {
+  id             String   @id
+  actorId        String   @map("actor_id")
+  organizationId String?  @map("organization_id")
+  recordId       String?  @map("record_id")
+  action         String
+  traceId        String   @map("trace_id")
+  detail         Json
+  occurredAt     DateTime @map("occurred_at")
+
+  @@index([recordId])
+  @@map("audit_entries")
+}

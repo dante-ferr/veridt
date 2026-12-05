@@ -169,6 +169,12 @@ Os eventos sobre um registro levam `recordId`, `authorId` e `organizationId`.
 
 Um único evento, `CaptureCompleted`, serve para vídeo e tela. O e-mail vai para o autor do registro, também em registro de organização, e leva o hash do manifesto. A notificação consome o evento na fila `notification.capture`; falhas são repetidas com espera crescente por cerca de 13 minutos e depois vão para `notification.capture.dlq`.
 
+## Trilha de auditoria
+
+Registros grava em `audit_entries` os eventos `EventoAuditoria` (`AuditEventRecorded`) e uma entrada para cada início (`record_started`), conclusão (`record_completed`), falha (`record_failed`) e cancelamento (`record_cancelled`). Quem publica não precisa repetir esses quatro em um `AuditEventRecorded`. Nos eventos de registro, o rastreio é o identificador do evento.
+
+A tabela recusa `UPDATE`, `DELETE` e `TRUNCATE` por gatilho. **Limitação:** o usuário de banco de registros é dono da tabela e poderia remover o gatilho. O expurgo por prazo da ADR-007 ainda precisa de um caminho controlado para apagar.
+
 ## Nome e e-mail do autor
 
 Decidido em 2026-12-05. Os eventos não levam nome nem e-mail, e o access token também não. Quem precisa consulta `GET /v1/internal/accounts/:id/contact` na Identidade, com timeout e disjuntor:

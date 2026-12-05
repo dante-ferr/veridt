@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import type { RecordKind, RecordStatus } from '@veridt/events'
 import { RecordStore, type PageRequest, type RecordOwner } from '../application/record-store'
+import type { AuditEntry } from '../domain/audit-entry'
 import type { RecordChange, RecordSummary } from '../domain/record-change'
 import type { RecordView } from '../../generated/client'
 import { PrismaService } from './prisma.service'
@@ -29,6 +30,10 @@ export class PrismaRecordStore extends RecordStore {
       await tx.processedEvent.create({ data: { id: eventId, processedAt: new Date() } })
       return 'applied'
     })
+  }
+
+  async appendAudit(entry: AuditEntry): Promise<void> {
+    await this.prisma.auditEntry.createMany({ data: [entry], skipDuplicates: true })
   }
 
   async find(owner: RecordOwner, id: string): Promise<RecordSummary | null> {

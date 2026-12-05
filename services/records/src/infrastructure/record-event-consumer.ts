@@ -3,13 +3,14 @@ import type { Channel, ChannelModel, ConsumeMessage } from 'amqplib'
 import amqp from 'amqplib'
 import { recordEvent } from '@veridt/events'
 import { RecordStore } from '../application/record-store'
+import { auditFrom } from '../domain/audit-entry'
 import { changeFrom } from '../domain/record-change'
 import { Config } from './config'
 
 const exchange = 'veridt.events'
 const queue = 'records.views'
 const deadLetter = 'records.views.dlq'
-const types = ['RecordCreated', 'CaptureCompleted', 'CaptureFailed', 'CaptureCancelled']
+const types = ['RecordCreated', 'CaptureCompleted', 'CaptureFailed', 'CaptureCancelled', 'AuditEventRecorded']
 const maxAttempts = 5
 
 @Injectable()
@@ -66,14 +67,20 @@ export class RecordEventConsumer implements OnModuleInit, OnModuleDestroy {
 
   private async handle(channel: Channel, message: ConsumeMessage): Promise<void> {
     const event = recordEvent.safeParse(readJson(message.content))
-    const change = event.success ? changeFrom(event.data) : null
-    if (!event.success || !change) {
+    const audit = event.success ? auditFrom(event.data) : null
+    if (!event.success || !audit) {
       log('event_dropped')
       channel.ack(message)
       return
     }
     const { id, type } = event.data
-    const result = await this.store.apply(id, change).catch((error: unknown) => {
+    const change = changeFrom(event.data)
+    // The trail is written first: it does not depend on the read copy.
+    const write = async () => {
+      await this.store.appendAudit(audit)
+      return change ? this.store.apply(id, change) : ('applied' as const)
+    }
+    const result = await write().catch((error: unknown) => {
       log('event_failed', { id, type: errorName(error) })
       return 'failed' as const
     })
