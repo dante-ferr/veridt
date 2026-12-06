@@ -153,6 +153,27 @@ Concluir e cancelar valem só para o autor, no mesmo contexto: 204, 404 ou 409 `
 
 **Limitações:** a reserva de crédito é a falsa, que não devolve nada; a regra de endereço público está repetida na captura e no worker, porque serviços não se importam.
 
+## Contratos das APIs
+
+OpenAPI escrito à mão ao lado de cada serviço (ADR-008): `services/capture/openapi.yaml` e `services/records/openapi.yaml`. Quem muda uma rota muda o contrato junto. Os demais serviços ainda não têm contrato, e não há teste automático que compare contrato e código.
+
+## Monitoramento
+
+Prometheus e Alertmanager, decidido pelo desenvolvedor em 2026-12-05. O Blackbox Exporter, do mesmo projeto, consulta os endereços de saúde.
+
+| Ponto (ADR-005) | Como está |
+| :--- | :--- |
+| Vida e prontidão | `/v1/health` em todos. `/v1/health/ready` (banco e fila) em captura, registros e notificação; identidade e créditos ainda não têm |
+| Reinício | `restart: unless-stopped` em todos os contêineres do Compose |
+| Alertas | Endereço fora do ar, métricas ausentes, mais de 5% de erro 5xx, mensagens mortas, fila acima de 50 e nenhum navegador de vídeo |
+| Taxa de erro | Contada no gateway, por serviço, na porta 9100, que não é publicada |
+| Filas | Métricas do próprio RabbitMQ |
+| Onde ver | Prometheus em `http://localhost:9090/alerts` e Alertmanager em `http://localhost:9093`, só na máquina local |
+
+Os arquivos ficam em `infra/monitoring/`. Os limites são iniciais.
+
+**Limitações:** nenhum alerta é enviado a e-mail ou chat; o worker de vídeo não é consultado, para não abrir outra entrada nele (ADR-001), e é acompanhado pelo consumidor da fila; faltam duas instâncias de gateway e identidade, limites de CPU e memória, o atraso da cópia externa e o relógio dos workers.
+
 ## Rotas de organizações
 
 Ficam na Identidade. O `me` vale porque cada pessoa tem no máximo uma organização.

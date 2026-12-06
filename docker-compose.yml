@@ -2,6 +2,7 @@ name: veridt
 
 services:
   postgres:
+    restart: unless-stopped
     image: postgres:16
     environment:
       POSTGRES_USER: veridt
@@ -23,6 +24,7 @@ services:
       retries: 30
 
   rabbitmq:
+    restart: unless-stopped
     image: rabbitmq:3.13-alpine
     environment:
       RABBITMQ_DEFAULT_USER: veridt
@@ -36,6 +38,7 @@ services:
     networks: [default, video]
 
   mailpit:
+    restart: unless-stopped
     image: axllent/mailpit:v1.21
     ports:
       - "8025:8025"
@@ -43,6 +46,7 @@ services:
       TZ: America/Sao_Paulo
 
   identity:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: services/identity/Dockerfile
@@ -71,6 +75,7 @@ services:
     networks: [default, video]
 
   notification:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: services/notification/Dockerfile
@@ -101,6 +106,7 @@ services:
       retries: 40
 
   payments:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: services/payments/Dockerfile
@@ -122,6 +128,7 @@ services:
       retries: 40
 
   capture:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: services/capture/Dockerfile
@@ -150,6 +157,7 @@ services:
       retries: 40
 
   records:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: services/records/Dockerfile
@@ -206,6 +214,7 @@ services:
       retries: 40
 
   gateway:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: gateway/Dockerfile
@@ -237,6 +246,30 @@ services:
       timeout: 5s
       retries: 40
     networks: [default, video]
+
+  # Probes the health endpoints. The video worker is left out: it takes no calls besides the video (ADR-001).
+  blackbox:
+    restart: unless-stopped
+    image: prom/blackbox-exporter:v0.25.0
+    networks: [default]
+
+  prometheus:
+    restart: unless-stopped
+    image: prom/prometheus:v2.55.1
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./infra/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+
+  alertmanager:
+    restart: unless-stopped
+    image: prom/alertmanager:v0.27.0
+    ports:
+      - "127.0.0.1:9093:9093"
+    volumes:
+      - ./infra/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+
 
 volumes:
   postgres-data:

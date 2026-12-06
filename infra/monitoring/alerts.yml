@@ -1,0 +1,47 @@
+# Initial thresholds, to be tuned with the load tests (ADR-005).
+groups:
+  - name: availability
+    rules:
+      - alert: EndpointDown
+        expr: probe_success == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "Fora do ar ou sem banco ou fila: {{ $labels.instance }}"
+      - alert: MetricsUnavailable
+        expr: up == 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "Sem métricas de {{ $labels.job }}"
+      - alert: ServerErrors
+        expr: |
+          sum by (service) (rate(veridt_gateway_requests_total{status="5xx"}[5m]))
+            / sum by (service) (rate(veridt_gateway_requests_total[5m])) > 0.05
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Mais de 5% das respostas com erro em {{ $labels.service }}"
+  - name: queues
+    rules:
+      - alert: DeadLetters
+        expr: rabbitmq_queue_messages{queue=~".*\\.dlq"} > 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "Mensagens paradas em {{ $labels.queue }}"
+      - alert: QueueBacklog
+        expr: rabbitmq_queue_messages_ready{queue!~".*\\.dlq"} > 50
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Fila acumulando: {{ $labels.queue }}"
+      # A busy worker stops listening, so the wait is longer than a session.
+      - alert: NoVideoBrowser
+        expr: |
+          sum(rabbitmq_queue_consumers{queue="capture.video.allocate"}) == 0
+            or absent(rabbitmq_queue_consumers{queue="capture.video.allocate"})
+        for: 20m
+        labels: { severity: critical }
+        annotations:
+          summary: "Nenhum navegador de vídeo disponível"

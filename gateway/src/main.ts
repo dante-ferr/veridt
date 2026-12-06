@@ -1,5 +1,6 @@
 import { remoteJwks, verifyAccessToken } from '@veridt/auth'
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify'
+import { countRequest, serveMetrics } from './metrics'
 import { attachVideoProxy } from './video-proxy'
 import { classifyRoute, isRateLimited, tooManyAttempts, upstreamFor, type Upstream } from './routes'
 
@@ -39,6 +40,10 @@ async function main(): Promise<void> {
         status: reply.statusCode,
       }),
     )
+    const path = request.url.split('?')[0] ?? ''
+    if (path !== '/v1/health' && classifyRoute(request.method, path) !== 'missing') {
+      countRequest(upstreamFor(path), reply.statusCode)
+    }
     done()
   })
   app.setErrorHandler((_error, _request, reply) => {
@@ -49,6 +54,7 @@ async function main(): Promise<void> {
   })
   attachVideoProxy(app.server, videoWorkerUrl, (token) => verifyAccessToken(token, keys, { issuer, audience }))
   await app.listen({ port, host: '0.0.0.0' })
+  serveMetrics(9100)
   console.log(JSON.stringify({ msg: 'service_ready', service: 'gateway', port }))
 }
 

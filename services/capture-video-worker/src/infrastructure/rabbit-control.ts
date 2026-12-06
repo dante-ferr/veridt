@@ -47,6 +47,8 @@ async function listen(url: string, handlers: SessionHandlers, onTaken: () => voi
     channel.ack(message)
     serve(channel, consumerTag, message, handlers).catch((error: unknown) => {
       console.log(JSON.stringify({ msg: 'session_failed', type: error instanceof Error ? error.name : 'error' }))
+      // It no longer listens, so it has to start over.
+      setTimeout(() => process.exit(0), 1000)
     })
   })
   return connection

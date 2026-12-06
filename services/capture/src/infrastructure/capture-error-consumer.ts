@@ -16,6 +16,7 @@ const staleAfterMs = 20 * 60_000
 export class CaptureErrorConsumer implements OnModuleInit, OnModuleDestroy {
   private connection: ChannelModel | null = null
   private stopped = false
+  consuming = false
   private expiry: NodeJS.Timeout | null = null
 
   constructor(
@@ -67,7 +68,9 @@ export class CaptureErrorConsumer implements OnModuleInit, OnModuleDestroy {
       if (!message) return
       this.handle(channel, message).catch((error: unknown) => log('delivery_failed', { type: errorName(error) }))
     })
+    this.consuming = true
     await closed
+    this.consuming = false
   }
 
   private async handle(channel: Channel, message: ConsumeMessage): Promise<void> {

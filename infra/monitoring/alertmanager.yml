@@ -1,0 +1,6 @@
+# No destination yet: alerts are only seen on the Alertmanager page.
+route:
+  receiver: none
+  group_by: [alertname]
+receivers:
+  - name: none

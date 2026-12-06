@@ -1,6 +1,9 @@
-import { Controller, Get, Headers, HttpCode, HttpException, Injectable } from '@nestjs/common'
+import { Controller, Get, Headers, HttpCode, HttpException, Injectable, ServiceUnavailableException } from '@nestjs/common'
 import { remoteJwks, verifyAccessToken } from '@veridt/auth'
+import { CompletionConsumer } from '../infrastructure/completion-consumer'
 import { Config } from '../infrastructure/config'
+import { EventConsumer } from '../infrastructure/event-consumer'
+import { PrismaService } from '../infrastructure/prisma.service'
 
 @Injectable()
 export class TokenChecker {
@@ -30,8 +33,26 @@ function bearer(header: string | undefined): string | null {
 
 @Controller('health')
 export class HealthController {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly emails: EventConsumer,
+    private readonly completions: CompletionConsumer,
+  ) {}
+
   @Get()
   health() {
+    return { status: 'ok' }
+  }
+
+  // Ready: the database answers and both queues are being consumed (ADR-005).
+  @Get('ready')
+  async ready() {
+    const database = await this.prisma.$queryRaw`SELECT 1`.then(
+      () => true,
+      () => false,
+    )
+    const broker = this.emails.consuming && this.completions.consuming
+    if (!database || !broker) throw new ServiceUnavailableException({ status: 'unavailable', database, broker })
     return { status: 'ok' }
   }
 }
