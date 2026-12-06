@@ -157,6 +157,25 @@ Concluir e cancelar valem só para o autor, no mesmo contexto: 204, 404 ou 409 `
 
 OpenAPI escrito à mão ao lado de cada serviço (ADR-008): `services/capture/openapi.yaml` e `services/records/openapi.yaml`. Quem muda uma rota muda o contrato junto. Os demais serviços ainda não têm contrato, e não há teste automático que compare contrato e código.
 
+## Testes de carga
+
+k6 em contêiner, decidido pelo desenvolvedor em 2026-12-05. Com o projeto no ar, `make load-test` cria uma conta descartável com 20 registros e roda os cenários de `tests/load/`.
+
+| Cenário (ADR-010) | p95 em 2026-12-05 | Meta |
+| :--- | :--- | :--- |
+| Login, 100 usuários | 24 ms | 1 s |
+| Listagem, 100 usuários | 4 ms | 1 s |
+| Detalhes, 100 usuários | 5 ms | 1 s |
+| Início de vídeo, um por vez, 10 vezes | 172 ms | 1 s |
+
+Medido na máquina de desenvolvimento, com uma instância de cada serviço, poucos registros e um site leve. Não vale como medida de produção. Relatório, zip e captura de tela não existem ainda.
+
+**Achados:**
+
+- O worker de vídeo fica pelo menos 11 s no ar antes de sair: o Docker dobra a espera de quem vive menos de 10 s, e sessões curtas atrasavam cada vez mais a volta. Depois de uma sessão curta, o navegador demora até cerca de 13 s para voltar.
+- O login leva cerca de 20 ms; a ADR-010 pede o hash de senha calibrado para 250 a 500 ms. É da Identidade e não foi alterado.
+- O limite de tentativas do gateway usa o `X-Forwarded-For` enviado pelo cliente, então pode ser contornado. O teste de carga se aproveita disso. É da base comum e não foi alterado.
+
 ## Monitoramento
 
 Prometheus e Alertmanager, decidido pelo desenvolvedor em 2026-12-05. O Blackbox Exporter, do mesmo projeto, consulta os endereços de saúde.

@@ -6,6 +6,8 @@ import { takeOneRequest } from './infrastructure/rabbit-control'
 import { RabbitEvents } from './infrastructure/rabbit-events'
 
 const sessionLimitMs = 15 * 60_000
+// Docker doubles the restart delay of a container that lived under 10 s.
+const minimumLifeMs = 11_000
 
 const keys = remoteJwks(required('JWKS_URL'))
 const issuer = process.env.JWT_ISSUER ?? 'veridt-identity'
@@ -16,12 +18,13 @@ let session: VideoSession | null = null
 
 // A used worker is discarded: the process exits and the container starts clean (ADR-004).
 function discard(): void {
+  const wait = Math.max(1000, minimumLifeMs - process.uptime() * 1000)
   setTimeout(() => {
     events
       .flush()
       .catch(() => undefined)
       .finally(() => process.exit(0))
-  }, 1000)
+  }, wait)
 }
 
 async function openSession(info: SessionInfo): Promise<void> {
