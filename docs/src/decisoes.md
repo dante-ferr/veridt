@@ -140,6 +140,10 @@ A equipe relatou falta de tempo e experiência para acompanhar integralmente as 
 
 Decidido em 2026-12-03. Entram no escopo os REQ 08 a 13 (incluindo os dois itens numerados como REQ 11) e as demandas 1 e 2. Substitui o limite dos itens 2 e 20. REQ 06, 07, 14 e 15 e as demandas 3 e 4 continuam fora. A divisão está no [plano](plano/divisao.md).
 
+## 23. Telas de organizações com dados simulados
+
+Decidido em 2026-12-07. As telas da frente C vêm antes do backend: organização (`/organization`), aceite de convite (`/invites/accept`, com confirmação por botão), seletor de contexto Pessoal/Organização no header e créditos por contexto. Enquanto a Identidade e Créditos não tratam organizações, `web/src/services/organizations.ts` e `web/src/services/organization-credits.ts` usam um simulado em `web/src/services/mocks/` (`localStorage`), com as mesmas funções e tipos que a API terá. O contexto pessoal continua na API real. Em desenvolvimento, a tela de organização mostra um cartão para simular papel, remoção e links de convite. A tela de aceite pede uma rota de leitura do convite pelo token (`GET /v1/invites/preview`) que o backend ainda precisa criar.
+
 ## O que ainda está aberto
 
 | Item em aberto                                                                                      | Quando se resolve                        |

@@ -60,7 +60,7 @@ Reuse it, carefully, to save context: `/home/dante/Code/projects/veridt-sketch`,
 
 ## Web UI
 
-- Forms: `react-hook-form` + `zod` (`@hookform/resolvers/zod`). Schema beside the page (`<name>-schema.ts`); validation messages in Portuguese.
+- Forms: `react-hook-form` + `zod` (`@hookform/resolvers/zod`). Schema beside the file that owns the form, the one calling `useForm` (`<name>-schema.ts`): a page or a component. Components never import from `pages/`. Validation messages in Portuguese.
 - Global state: `zustand`, only for state shared across screens; do not install before needed.
 - Pages in `web/src/pages/` with `export default` on the declaration. Components use named exports.
 - Components: SRP; OCP by composition (shadcn style); ISP: props only for what is used, via `Pick<>` of the domain type.
