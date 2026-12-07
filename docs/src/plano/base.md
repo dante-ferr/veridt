@@ -44,7 +44,7 @@ As rotas de organizações já passam pelo gateway, mas a Identidade ainda respo
 | Porta | Substituto | Quem faz o real |
 | :--- | :--- | :---: |
 | `MembershipPort` (captura e registros) | `FakeMembership` | C |
-| `CreditReservationPort` (captura) | `FakeCreditReservation`, sempre reserva | C |
+| `CreditReservationPort` (captura) | Substituído pelo `HttpCreditReservation` real em 2026-12-07 | C |
 
 Os substitutos servem só para desenvolvimento e não podem ir para a entrega. Para agir como organização, defina um identificador e um papel (`admin`, `employee` ou `consultant`) antes de subir:
 
@@ -69,5 +69,4 @@ Trabalhe em uma branch por entrega pequena. Ao mudar um contrato (evento, rota o
 | Ponto | Entre |
 | :--- | :---: |
 | Caminho da consulta de vínculo na Identidade | C e A, B |
-| Caminho HTTP da reserva de créditos | C e A |
 | Como a notificação obtém o e-mail do autor, que o evento não leva | B |

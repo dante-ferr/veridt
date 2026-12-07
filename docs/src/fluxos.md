@@ -26,7 +26,7 @@ A notificação em `services/notification` consome a exchange `veridt.events` e 
 
 ## Créditos
 
-Serviço em `services/payments`. O pedido não abre cobrança. Ao gravar o faturamento, o serviço soma os créditos do pacote em `balance_cache`.
+Serviço em `services/payments`. O pedido não abre cobrança. Ao gravar o faturamento, o serviço lança `+N` no livro-razão (`ledger_entries`, só de inclusão) e soma o mesmo valor em `wallet_balances`, na mesma transação. Carteiras são identificadas por titular (`owner_type` `account` ou `organization`, e `owner_id`); por enquanto só a pessoal é usada.
 
 | Método e caminho            | Autenticação | Efeito                                                                         |
 | :-------------------------- | :----------- | :----------------------------------------------------------------------------- |
@@ -45,6 +45,20 @@ Pacotes iniciais, gravados na subida do serviço:
 | `basic`    | Básico  | 10       | 500                  | 5000              |
 | `standard` | Médio   | 30       | 400                  | 12000             |
 | `premium`  | Premium | 100      | 300                  | 30000             |
+
+### Reserva de créditos
+
+Rota interna, fora do gateway, chamada pela captura:
+
+| Método e caminho | Autenticação | Efeito |
+| :--- | :--- | :--- |
+| `POST /internal/v1/credit-reservations` | `x-service-token` e Bearer do usuário | Reserva 1 crédito para `{ recordId, kind }` |
+
+Respostas: 201 `{ recordId, status: "reserved" }` na reserva nova; 200 com o estado atual quando a reserva do mesmo `recordId` já existe; 409 `insufficient_balance`; 403 com `X-Org-Id` (a carteira da organização ainda não existe); 401 sem credencial de serviço ou sem token válido. A baixa no saldo é um `UPDATE` condicionado a `available >= 1`, então reservas simultâneas nunca deixam o saldo negativo, e o mesmo `recordId` reserva uma vez só.
+
+Consumo e devolução vêm dos eventos da captura, na fila `payments.capture-events` (com `payments.capture-events.dlq`): `CaptureCompleted` consome a reserva; `CaptureFailed` e `CaptureCancelled` devolvem o crédito para a carteira original e publicam `CreditReturned` pela outbox. Só reservas em `reserved` mudam de estado, então eventos repetidos ou atrasados não têm efeito. Detectar reserva presa é da captura (ADR-005); o serviço de créditos não tem tarefa de expiração.
+
+A captura chama essa rota pelo `HttpCreditReservation` (`services/capture/src/infrastructure`), com timeout de 2 s e disjuntor (opossum). Falha, disjuntor aberto ou reserva já encerrada viram `unavailable`.
 
 ## O que este recorte não faz
 

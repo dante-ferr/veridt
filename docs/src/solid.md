@@ -36,6 +36,18 @@ Nome de função, arquivo de teste espelhando um caso de uso já aceito, e a dir
 
 Captura e registros dependem de `MembershipPort`, e captura também de `CreditReservationPort`, para as frentes avançarem com substitutos (inversão de dependência). A porta de persistência fica para quem implementar cada serviço.
 
+### Backend da frente C
+
+Decidido em 2026-12-07 pelo desenvolvedor. Vale para o código novo de organizações, convites, livro-razão e reserva. Os casos de uso antigos continuam em `use-cases.ts`; só `RecordCreditOrder` e `GetCreditBalance`, que mudam com o livro-razão, vão para arquivos próprios.
+
+| Princípio | Regra |
+| :--- | :--- |
+| Responsabilidade única (SRP) | Cada caso de uso novo fica num arquivo, com um único método `execute`. Portas, adaptadores, controllers, consumidores de evento e regras de domínio também têm uma responsabilidade por arquivo. |
+| Aberto/fechado (OCP) | Permissões por papel numa tabela de dados no domínio; efeitos dos eventos consumidos num mapa de tratadores. Papel ou evento novo entra como dado ou tratador, sem mudar o fluxo. |
+| Substituição (LSP) | Toda implementação de uma porta (Prisma, HTTP com opossum ou fake) honra o mesmo contrato: mesmos tipos e mesmo comportamento em erro, como `null` para quem não é membro. |
+| Segregação de interface (ISP) | Uma porta por agregado (`OrganizationRepository`, `MembershipRepository`, `InviteRepository`, `WalletRepository`, `LedgerRepository`, `ReservationRepository`, `MembershipDirectory`, `AccountDirectory`), e cada caso de uso injeta só as que usa. Métodos e `execute` recebem um objeto só com os campos usados, nunca o token inteiro, o request ou a entidade completa, e devolvem tipos próprios. |
+| Inversão de dependência (DIP) | Casos de uso dependem só das portas, classes abstratas em `application/`. Prisma, HTTP, RabbitMQ, opossum e OpenBao ficam em `infrastructure/`, ligados no `app.module.ts` pelo container do Nest. |
+
 ### Interface web
 
 Decidido em 2026-11-11 pelo desenvolvedor.
