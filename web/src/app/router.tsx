@@ -10,6 +10,7 @@ import RegisterPage from "@/pages/auth/register-page";
 import ResetPasswordPage from "@/pages/auth/reset-password-page";
 import BillingPage from "@/pages/credits/billing-page";
 import CreditsPage from "@/pages/credits/credits-page";
+import AcceptInvitePage from "@/pages/invites/accept-invite-page";
 import OrganizationPage from "@/pages/organization/organization-page";
 import NewRecordPage from "@/pages/records/new-record-page";
 import RecordDetailPage from "@/pages/records/record-detail-page";
@@ -28,6 +29,11 @@ export const router = createBrowserRouter([
   },
   { path: "/confirm", element: <ConfirmEmailPage /> },
   { path: "/reset-password", element: <ResetPasswordPage /> },
+  {
+    path: "/invites/accept",
+    element: <AcceptInvitePage />,
+    middleware: [requireSession],
+  },
   {
     element: <AppLayout />,
     middleware: [requireSession],

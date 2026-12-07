@@ -32,6 +32,16 @@ const messages: Record<string, string> = {
   too_many_requests: "Muitas tentativas. Aguarde um minuto e tente de novo.",
   unavailable: "Serviço indisponível no momento. Tente de novo em instantes.",
   invalid_input: "Confira os campos do formulário.",
+  already_in_organization:
+    "Esta conta já pertence a uma organização. Saia dela antes de entrar em outra.",
+  not_member: "Você não pertence a esta organização.",
+  last_admin:
+    "A organização precisa de ao menos um admin. Promova outro membro primeiro.",
+  invite_expired: "Este convite expirou ou não é mais válido.",
+  invite_wrong_account:
+    "Este convite foi enviado para outra conta. Entre com a conta convidada.",
+  account_not_found: "Não existe conta cadastrada com este e-mail.",
+  forbidden: "Seu papel não permite esta ação.",
 };
 
 const fallback = "Não foi possível concluir a operação. Tente de novo.";
