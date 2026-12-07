@@ -5,7 +5,7 @@ import { RequestAccess } from './api/request-access'
 import { CreditReservationPort } from './application/credit-reservation'
 import { MembershipPort } from './application/membership'
 import { Config } from './infrastructure/config'
-import { FakeCreditReservation } from './infrastructure/fake-credit-reservation'
+import { HttpCreditReservation } from './infrastructure/http-credit-reservation'
 import { FakeMembership } from './infrastructure/fake-membership'
 
 @Module({
@@ -17,7 +17,11 @@ import { FakeMembership } from './infrastructure/fake-membership'
       useFactory: (config: Config) => new FakeMembership(config.fakeOrganizationId, config.fakeOrganizationRole),
       inject: [Config],
     },
-    { provide: CreditReservationPort, useFactory: () => new FakeCreditReservation() },
+    {
+      provide: CreditReservationPort,
+      useFactory: (config: Config) => new HttpCreditReservation(config.paymentsUrl, config.paymentsServiceToken),
+      inject: [Config],
+    },
     RequestAccess,
   ],
 })

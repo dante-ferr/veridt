@@ -7,6 +7,8 @@ export class Config {
     readonly audience: string,
     readonly fakeOrganizationId: string | undefined,
     readonly fakeOrganizationRole: OrganizationRole,
+    readonly paymentsUrl: string,
+    readonly paymentsServiceToken: string,
   ) {}
 
   static read(): Config {
@@ -16,6 +18,8 @@ export class Config {
       process.env.JWT_AUDIENCE ?? 'veridt',
       process.env.FAKE_ORGANIZATION_ID || undefined,
       role(process.env.FAKE_ORGANIZATION_ROLE),
+      required('PAYMENTS_URL'),
+      required('PAYMENTS_SERVICE_TOKEN'),
     )
   }
 }
