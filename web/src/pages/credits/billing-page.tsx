@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import { useNavigate } from "react-router";
+import { CreditsContextGate } from "@/components/credits/credits-context-gate";
 import { OrderSummary } from "@/components/credits/order-summary";
 import { Steps } from "@/components/credits/steps";
 import { ActionRow } from "@/components/ui/action-row";
@@ -33,6 +34,19 @@ const fieldsByCode = {
 } as const;
 
 export default function BillingPage() {
+  return (
+    <>
+      <Heading size="page" level="h1">
+        Dados de faturamento
+      </Heading>
+      <CreditsContextGate>
+        <BillingContent />
+      </CreditsContextGate>
+    </>
+  );
+}
+
+function BillingContent() {
   const navigate = useNavigate();
   const selectedPackageId = useCreditPurchaseStore(
     (state) => state.selectedPackageId,
@@ -104,9 +118,6 @@ export default function BillingPage() {
 
   return (
     <>
-      <Heading size="page" level="h1">
-        Dados de faturamento
-      </Heading>
       <Steps current={2} />
       {packagesQuery.isError ? (
         <Alert>{errorMessage(packagesQuery.error)}</Alert>
