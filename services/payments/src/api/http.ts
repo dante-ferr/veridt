@@ -11,18 +11,15 @@ import {
   Param,
   Post,
 } from '@nestjs/common'
-import { remoteJwks, verifyAccessToken, type Access } from '@veridt/auth'
+import { remoteJwks } from '@veridt/auth'
 import { z, ZodError } from 'zod'
 import type { Result } from '../application/result'
-import {
-  GetCreditBalance,
-  GetCreditOrder,
-  ListCreditOrders,
-  ListCreditPackages,
-  RecordCreditOrder,
-} from '../application/use-cases'
+import { GetCreditBalance } from '../application/get-credit-balance'
+import { RecordCreditOrder } from '../application/record-credit-order'
+import { GetCreditOrder, ListCreditOrders, ListCreditPackages } from '../application/use-cases'
 import type { Billing } from '../domain/catalog'
 import { Config } from '../infrastructure/config'
+import { accessFrom } from './access'
 
 const billingBody = z.object({
   fullName: z.string(),
@@ -107,7 +104,7 @@ export class BalanceController {
   @Get('balance')
   async balance(@Headers('authorization') authorization: string | undefined) {
     const access = await accessFrom(authorization, this.keys(), this.config)
-    return this.getBalance.execute(access.sub)
+    return this.getBalance.execute({ accountId: access.sub })
   }
 
   private keys(): ReturnType<typeof remoteJwks> {
@@ -171,25 +168,4 @@ function normalizeBilling(input: z.infer<typeof billingBody>): Billing {
     city: input.city.trim(),
     state: input.state.trim().toUpperCase(),
   }
-}
-
-async function accessFrom(
-  header: string | undefined,
-  keys: ReturnType<typeof remoteJwks>,
-  config: Config,
-): Promise<Access> {
-  const token = bearer(header)
-  if (!token) throw new HttpException({ error: 'unauthenticated', message: 'Sign in to continue.' }, 401)
-  try {
-    return await verifyAccessToken(token, keys, { issuer: config.issuer, audience: config.audience })
-  } catch {
-    throw new HttpException({ error: 'unauthenticated', message: 'Sign in to continue.' }, 401)
-  }
-}
-
-function bearer(header: string | undefined): string | null {
-  if (!header) return null
-  const [scheme, token] = header.split(' ')
-  if (scheme !== 'Bearer' || !token) return null
-  return token
 }

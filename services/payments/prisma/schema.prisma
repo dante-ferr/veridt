@@ -22,7 +22,10 @@ model CreditPackage {
 
 model CreditOrder {
   id                  String   @id
-  accountId           String   @map("account_id")
+  ownerType           String   @map("owner_type")
+  ownerId             String   @map("owner_id")
+  buyerId             String   @map("buyer_id")
+  buyerName           String?  @map("buyer_name")
   packageId           String   @map("package_id")
   packageName         String   @map("package_name")
   creditCount         Int      @map("credit_count")
@@ -32,13 +35,54 @@ model CreditOrder {
   billing             Json
   createdAt           DateTime @map("created_at")
 
-  @@index([accountId, createdAt])
+  @@index([ownerType, ownerId, createdAt])
   @@map("credit_orders")
 }
 
-model BalanceCache {
-  accountId String @id @map("account_id")
+model WalletBalance {
+  ownerType String @map("owner_type")
+  ownerId   String @map("owner_id")
   available Int
 
-  @@map("balance_cache")
+  @@id([ownerType, ownerId])
+  @@map("wallet_balances")
+}
+
+model LedgerEntry {
+  id        String   @id
+  ownerType String   @map("owner_type")
+  ownerId   String   @map("owner_id")
+  kind      String
+  amount    Int
+  orderId   String?  @map("order_id")
+  recordId  String?  @map("record_id")
+  actorId   String   @map("actor_id")
+  createdAt DateTime @map("created_at")
+
+  @@index([ownerType, ownerId, createdAt])
+  @@map("ledger_entries")
+}
+
+model CreditReservation {
+  recordId  String    @id @map("record_id")
+  ownerType String    @map("owner_type")
+  ownerId   String    @map("owner_id")
+  amount    Int
+  status    String
+  actorId   String    @map("actor_id")
+  createdAt DateTime  @map("created_at")
+  settledAt DateTime? @map("settled_at")
+
+  @@map("credit_reservations")
+}
+
+model Outbox {
+  id         String   @id
+  type       String
+  version    Int
+  occurredAt DateTime @map("occurred_at")
+  payload    Json
+  createdAt  DateTime @map("created_at")
+
+  @@map("outbox")
 }

@@ -16,7 +16,8 @@ COPY web/package.json web/
 RUN npm install -g npm@12.2.1 && npm ci
 COPY packages packages
 COPY services/payments services/payments
-RUN npm run build -w packages/auth \
+RUN npm run build -w packages/events \
+  && npm run build -w packages/auth \
   && npm exec -w services/payments -- prisma generate \
   && npm run build -w services/payments
 RUN chmod +x /app/services/payments/docker-entrypoint.sh
