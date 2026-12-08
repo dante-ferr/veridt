@@ -6,6 +6,8 @@ export class Config {
     readonly jwksUrl: string,
     readonly issuer: string,
     readonly audience: string,
+    readonly identityUrl: string,
+    readonly identityServiceToken: string,
   ) {}
 
   static read(): Config {
@@ -16,6 +18,8 @@ export class Config {
       required('JWKS_URL'),
       process.env.JWT_ISSUER ?? 'veridt-identity',
       process.env.JWT_AUDIENCE ?? 'veridt',
+      required('IDENTITY_URL'),
+      required('IDENTITY_SERVICE_TOKEN'),
     )
   }
 }

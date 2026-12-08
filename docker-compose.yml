@@ -102,6 +102,8 @@ services:
       DATABASE_URL: postgresql://payments:${PAYMENTS_DB_PASSWORD:-payments_local}@postgres:5432/veridt?schema=payments
       RABBIT_URL: amqp://veridt:${RABBITMQ_PASSWORD:-veridt_local}@rabbitmq:5672
       PAYMENTS_SERVICE_TOKEN: ${PAYMENTS_SERVICE_TOKEN:-payments_service_local}
+      IDENTITY_URL: http://identity:3000
+      IDENTITY_SERVICE_TOKEN: ${IDENTITY_SERVICE_TOKEN:-identity_service_local}
       JWKS_URL: http://identity:3000/v1/keys/jwks
       JWT_ISSUER: veridt-identity
       JWT_AUDIENCE: veridt
