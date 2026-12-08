@@ -16,7 +16,7 @@ interface CreditOrderRow {
   packageName: string;
   creditCount: number;
   state: CreditOrderState;
-  buyerName?: string;
+  buyerName?: string | null;
 }
 
 interface CreditOrdersTableProps {
