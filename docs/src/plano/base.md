@@ -43,14 +43,10 @@ As rotas de organizações já passam pelo gateway, mas a Identidade ainda respo
 
 | Porta | Substituto | Quem faz o real |
 | :--- | :--- | :---: |
-| `MembershipPort` (captura e registros) | `FakeMembership` | C |
+| `MembershipPort` (captura e registros) | Substituído pelo `HttpMembership` real em 2026-12-07 | C |
 | `CreditReservationPort` (captura) | Substituído pelo `HttpCreditReservation` real em 2026-12-07 | C |
 
-Os substitutos servem só para desenvolvimento e não podem ir para a entrega. Para agir como organização, defina um identificador e um papel (`admin`, `employee` ou `consultant`) antes de subir:
-
-```bash
-FAKE_ORGANIZATION_ID=demo FAKE_ORGANIZATION_ROLE=employee make up
-```
+Para agir como organização, crie uma organização pela tela Organizações (ou `POST /v1/organizations`) e envie o `X-Org-Id` dela. Captura e registros consultam o vínculo na Identidade a cada requisição: sem vínculo, `403 not_member`; Identidade fora do ar, `503 unavailable`.
 
 Os serviços conferem o vínculo. A conferência do papel em cada ação ainda precisa ser feita por quem implementar a ação.
 
@@ -68,5 +64,4 @@ Trabalhe em uma branch por entrega pequena. Ao mudar um contrato (evento, rota o
 
 | Ponto | Entre |
 | :--- | :---: |
-| Caminho da consulta de vínculo na Identidade | C e A, B |
 | Como a notificação obtém o e-mail do autor, que o evento não leva | B |

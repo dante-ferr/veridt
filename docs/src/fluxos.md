@@ -24,6 +24,30 @@ O access token dura 15 minutos e vai no corpo da resposta, como `{ accessToken, 
 
 A notificação em `services/notification` consome a exchange `veridt.events` e envia o e-mail. Os links apontam para `PUBLIC_WEB_ORIGIN` (`http://localhost:5173` na composição local), nos caminhos `/confirm` e `/reset-password`. A interface tem as duas rotas.
 
+### Organizações
+
+Também na Identidade. Cada conta pertence a no máximo uma organização (`memberships.account_id` único), com o papel `admin`, `employee` ou `consultant` (ADR-012). Todas as rotas exigem Bearer.
+
+| Método e caminho | Quem | Efeito |
+| :--- | :--- | :--- |
+| `POST /v1/organizations` | Quem não tem organização | Cria e torna o criador admin |
+| `GET /v1/organizations/me` | Membro | `{ id, name, role }`; 404 `not_member` sem organização |
+| `GET /v1/organizations/me/members` | Admin | Membros com nome, e-mail, papel e data |
+| `PATCH /v1/organizations/me/members/:accountId` | Admin | Muda o papel |
+| `DELETE /v1/organizations/me/members/:accountId` | Admin, ou a própria pessoa para sair | Remove o vínculo |
+| `GET /v1/organizations/me/invites` | Admin | Convites pendentes |
+| `POST /v1/organizations/me/invites` | Admin | Convida `{ email, role }`; e-mail sem conta → 404 `account_not_found` |
+| `POST /v1/organizations/me/invites/:id/resend` | Admin | Novo token e mais 7 dias; o link anterior para de funcionar |
+| `DELETE /v1/organizations/me/invites/:id` | Admin | Cancela |
+| `GET /v1/invites/preview?token=` | Conta convidada | Organização, papel e validade, sem aceitar |
+| `POST /v1/invites/accept` | Conta convidada | Cria o vínculo com o papel do convite |
+
+A organização nunca fica sem admin: mudar papel ou remover trava a linha da organização e responde 409 `last_admin` quando sobraria zero admin. Convite inválido, expirado, cancelado ou usado responde 404 `invite_expired`; convite de outra conta, 403 `invite_wrong_account`; aceitar tendo organização, 409 `already_in_organization`.
+
+O convite publica `OrganizationInviteRequested` pela outbox, e a notificação envia o e-mail com o link `/invites/accept?token=…`. As ações de organização, convite e membro publicam `AuditEventRecorded` sem dados pessoais.
+
+Rota interna, fora do gateway: `GET /internal/v1/organizations/:organizationId/members/:accountId`, com `x-service-token` e o Bearer do usuário, responde `{ role }` ou 404 `not_member`. Captura e registros a chamam pelo `HttpMembership` (timeout de 2 s e disjuntor opossum).
+
 ## Créditos
 
 Serviço em `services/payments`. O pedido não abre cobrança. Ao gravar o faturamento, o serviço lança `+N` no livro-razão (`ledger_entries`, só de inclusão) e soma o mesmo valor em `wallet_balances`, na mesma transação. Carteiras são identificadas por titular (`owner_type` `account` ou `organization`, e `owner_id`); por enquanto só a pessoal é usada.
