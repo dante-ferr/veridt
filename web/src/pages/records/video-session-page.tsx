@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate, useParams } from "react-router";
@@ -15,21 +16,26 @@ import { StateBadge } from "@/components/ui/state-badge";
 import { Text } from "@/components/ui/text";
 import { useCancelRecord } from "@/hooks/records/use-cancel-record";
 import { useConcludeRecord } from "@/hooks/records/use-conclude-record";
+import { useGetCapture } from "@/hooks/records/use-get-capture";
 import { useVideoSession } from "@/hooks/records/use-video-session";
 import { errorMessage } from "@/lib/api-error";
 import { formatDateTimeUtc } from "@/lib/format";
+import { queryKeys } from "@/lib/query-keys";
 import { addressSchema, type AddressForm } from "./video-session-schema";
 
 const limitSeconds = 15 * 60;
 
 const endings: Record<string, string> = {
-  concluded: "Registro concluído.",
-  cancelled: "Registro cancelado.",
-  disconnected: "A conexão caiu e a sessão foi encerrada.",
-  expired: "O tempo máximo da sessão terminou.",
+  concluded: "Gravação encerrada. Finalizando vídeo e assinando o manifesto…",
+  cancelled: "Registro cancelado. O crédito reservado foi devolvido.",
+  disconnected:
+    "A conexão caiu e a sessão foi encerrada. O crédito reservado foi devolvido.",
+  expired:
+    "O tempo máximo da sessão terminou. O crédito reservado foi devolvido.",
   not_found: "Não há sessão aberta para este registro.",
   busy: "Esta sessão já está aberta em outra janela.",
-  browser_failed: "O navegador do servidor falhou.",
+  browser_failed:
+    "O navegador do servidor falhou. O crédito reservado foi devolvido.",
   unauthenticated: "Entre novamente para continuar.",
 };
 
@@ -51,16 +57,49 @@ function useElapsedSeconds(startedAt: string | undefined) {
 
 export default function VideoSessionPage() {
   const { id = "" } = useParams();
+  const queryClient = useQueryClient();
   const session = useVideoSession(id);
   const elapsed = useElapsedSeconds(session.startedAt);
   const live = session.status === "live";
   const navigate = useNavigate();
   const concludeRecord = useConcludeRecord();
   const cancelRecord = useCancelRecord();
-  const finishing = concludeRecord.isPending || cancelRecord.isPending;
+  const [sealing, setSealing] = useState(false);
+
+  const captureQuery = useGetCapture(id, sealing);
+  const sealedStatus = captureQuery.data?.status;
+  const sealingFailed = sealing && sealedStatus === "failed";
+
+  useEffect(() => {
+    if (!sealing || !sealedStatus) return;
+    if (
+      sealedStatus === "completed" ||
+      sealedStatus === "failed" ||
+      sealedStatus === "cancelled"
+    ) {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.records._def });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.credits.balance._def,
+      });
+    }
+    if (sealedStatus === "completed") {
+      navigate(`/records/${id}`);
+    }
+  }, [sealing, sealedStatus, id, navigate, queryClient]);
+
+  const finishing = concludeRecord.isPending || cancelRecord.isPending || sealing;
   const finishError = concludeRecord.error ?? cancelRecord.error;
-  const finish = (action: typeof concludeRecord) =>
-    action.mutate(id, { onSuccess: () => navigate(`/records/${id}`) });
+
+  const handleConclude = () =>
+    concludeRecord.mutate(id, {
+      onSuccess: () => setSealing(true),
+    });
+
+  const handleCancel = () =>
+    cancelRecord.mutate(id, {
+      onSuccess: () => navigate(`/records/${id}`),
+    });
+
   const {
     register,
     handleSubmit,
@@ -92,17 +131,17 @@ export default function VideoSessionPage() {
             </>
           ) : null}
         </div>
-        {live || finishing ? (
+        {(live || finishing) && !sealingFailed ? (
           <div className="flex gap-3">
             <Button
               variant="danger"
               disabled={finishing}
-              onClick={() => finish(cancelRecord)}
+              onClick={handleCancel}
             >
               Cancelar
             </Button>
-            <Button disabled={finishing} onClick={() => finish(concludeRecord)}>
-              Concluir gravação
+            <Button disabled={finishing} onClick={handleConclude}>
+              {sealing ? "Selando evidência…" : "Concluir gravação"}
             </Button>
           </div>
         ) : (
@@ -113,6 +152,22 @@ export default function VideoSessionPage() {
       </header>
       {finishError ? (
         <Alert className="px-6 pt-4">{errorMessage(finishError)}</Alert>
+      ) : null}
+      {sealing && !sealingFailed ? (
+        <div className="px-6 pt-4">
+          <Text muted>
+            Finalizando a gravação em vídeo, conferindo o hash SHA-256 e
+            assinando o manifesto de evidências…
+          </Text>
+        </div>
+      ) : null}
+      {sealingFailed ? (
+        <div className="px-6 pt-4">
+          <Alert>
+            Falha ao selar a evidência do vídeo. O crédito reservado foi
+            devolvido à carteira utilizada.
+          </Alert>
+        </div>
       ) : null}
       <div className="mx-auto grid w-full max-w-[1900px] items-start gap-5 px-6 py-6 lg:grid-cols-[minmax(0,1fr)_260px]">
         <div className="mx-auto w-full max-w-[max(640px,calc((100svh-220px)*16/9))] overflow-hidden rounded border-2 border-seal bg-surface">
@@ -151,8 +206,10 @@ export default function VideoSessionPage() {
           ) : null}
           {session.status === "ended" ? (
             <Alert className="p-6">
-              {endings[session.reason ?? ""] ??
-                "A conexão caiu e a sessão foi encerrada."}
+              {sealingFailed
+                ? "Falha ao selar a evidência do vídeo. O crédito reservado foi devolvido."
+                : (endings[session.reason ?? ""] ??
+                  "A conexão caiu e a sessão foi encerrada.")}
             </Alert>
           ) : session.frame ? (
             <RemoteScreen
@@ -179,8 +236,9 @@ export default function VideoSessionPage() {
           </dl>
           <Hint>
             Seus cliques e teclas são enviados ao navegador do servidor, e as
-            ações ficam na trilha de auditoria, sem o conteúdo digitado. A
-            gravação em vídeo ainda não está disponível.
+            ações ficam na trilha de auditoria, sem o conteúdo digitado. Ao
+            concluir, o vídeo é salvo em armazenamento imutável com manifesto
+            assinado.
           </Hint>
           <Text className="rounded-xs bg-seal-tint p-3 text-[13px] font-medium">
             Se a conexão cair ou você sair desta tela, a sessão é encerrada.

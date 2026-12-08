@@ -48,6 +48,18 @@ Decidido em 2026-12-07 pelo desenvolvedor. Vale para o código novo de organiza�
 | Segregação de interface (ISP) | Uma porta por agregado (`OrganizationRepository`, `MembershipRepository`, `InviteRepository`, `WalletRepository`, `LedgerRepository`, `ReservationRepository`, `MembershipDirectory`, `AccountDirectory`), e cada caso de uso injeta só as que usa. Métodos e `execute` recebem um objeto só com os campos usados, nunca o token inteiro, o request ou a entidade completa, e devolvem tipos próprios. |
 | Inversão de dependência (DIP) | Casos de uso dependem só das portas, classes abstratas em `application/`. Prisma, HTTP, RabbitMQ e opossum ficam em `infrastructure/`, ligados no `app.module.ts` pelo container do Nest. |
 
+### Backend e interface da frente A
+
+Decidido em 2026-12-08 pelo desenvolvedor para armazenamento imutável, selagem de evidências, captura de tela, gravação de vídeo e expiração periódica:
+
+| Princípio | Regra aplicada |
+| :--- | :--- |
+| Responsabilidade única (SRP) | Um caso de uso por operação: `SealEvidence`, `StartScreenshot`, `GetCapture`, `BeginScreenshot`, `CompleteCapture`, `ExpireStaleRecords` (`services/capture`), `ProcessScreenshotJob` (`services/capture-screenshot-worker`) e `FinalizeVideoEvidence` (`services/capture-video-worker`). Na interface, `ScreenshotProgressCard` cuida apenas da exibição e ações do acompanhamento de captura de tela. |
+| Aberto/fechado (OCP) | `SealEvidence` e `CompleteCapture` tratam `screenshot` e `navigation_video` pelo mesmo pipeline de conferência de hash, manifesto canônico e assinatura Ed25519, sem bifurcar a selagem por tipo. |
+| Substituição (LSP) | Adaptadores reais (`S3EvidenceStorage`, `Ed25519ManifestSigner`, `PrismaEvidenceRepository`, `RabbitScreenshotQueue`, `S3VideoUploader`) e fakes em memória usados nos testes Vitest respeitam exatamente os mesmos contratos e resultados tipados. |
+| Segregação de interface (ISP) | Portas pequenas e focadas em `application/`: `EvidenceStorage`, `ManifestSigner`, `EvidenceRepository`, `ScreenshotQueue`, `VideoFileUploader`, `CaptureExecutedPublisher`, `CaptureCoordinator`, `PageCapturer` e `ArtifactUploader`. Na interface, `ScreenshotProgressCard` recebe `Pick<CaptureStatus, ...>` em vez do tipo completo. |
+| Inversão de dependência (DIP) | Domínio puro em `evidence-manifest.ts` e `url-policy.ts` sem NestJS, Prisma, Playwright ou SDK S3; todos os adaptadores ficam em `infrastructure/` e são injetados na composição (`app.module.ts` ou `main.ts`). |
+
 ### Interface web
 
 Decidido em 2026-11-11 pelo desenvolvedor.

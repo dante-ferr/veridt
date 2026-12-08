@@ -170,6 +170,25 @@ Itens que as ADRs pedem e esta entrega não cumpre. São decisões do desenvolve
 | Testes de integração de isolamento e concorrência, metas de verificação das ADR-012, 013 e 014. Foram verificados à mão no Docker. | ADR-012, ADR-013, ADR-014 | Há testes unitários (`npx vitest run --root <dir>`); falta automatizar a integração. |
 | O livro-razão só de inclusão é garantido apenas pelo código, sem gatilho no banco. | ADR-003 | Limitação aceita. |
 
+## 26. Frente A: captura de tela, evidência imutável e vídeo gravado
+
+Implementada em 2026-12-08 (REQ 08 a REQ 11, selagem unificada de evidências e expiração periódica de registros presos). O comportamento está em [Fluxos](fluxos.md#captura-e-evidências) e o mapa em [Mapa da arquitetura](arquitetura.md).
+
+- **Armazenamento imutável (WORM):** MinIO single-node no Compose (`pgsty/minio:RELEASE.2026-08-04T00-00-00Z` + `pgsty/mc:RELEASE.2026-12-07T07-00-00Z`, adotado como espelho comunitário após a remoção das imagens públicas oficiais da MinIO no Docker Hub e a restrição de pulls anônimos no Quay). O serviço `minio-init` cria de forma idempotente o bucket `veridt-evidence` com Object Lock em modo `GOVERNANCE` (retenção padrão configurável de `1825` dias) e duas credenciais de privilégio mínimo: `capture_api` (leitura/escrita sem exclusão nem bypass) e `capture_worker` (somente escrita: `s3:PutObject` e `s3:AbortMultipartUpload`).
+- **Assinatura Ed25519 sem cofre externo:** o par de chaves assimétrico Ed25519 do manifesto é gerado e persistido no volume exclusivo `capture-secrets:/var/lib/veridt` (mesmo padrão da Identidade), nunca acessível aos workers nem salvo no banco. A chave pública é exposta em JWKS na rota pública `GET /v1/keys/manifest`.
+- **Selagem unificada (`SealEvidence`):** usada tanto pela captura de tela quanto pelo vídeo de navegação ao consumir `CaptureExecuted`. O servidor recalcula o SHA-256 em stream diretamente no MinIO, gera o manifesto JSON canônico (`sorted-keys-json-utf8-v1`) com `authorId`, `organizationId`, timestamps UTC do servidor e metadados técnicos, assina os bytes canônicos com Ed25519, grava `records/<recordId>/manifest.json` no bucket imutável e persiste `EvidenceArtifact` e `EvidenceManifest` no PostgreSQL. O hash provisório de zeros e a flag `CONCLUDE_WITHOUT_EVIDENCE` foram removidos.
+- **Isolamento do worker de captura de tela:** `services/capture-screenshot-worker` roda com Playwright em container sem privilégios (`USER pwuser`, `tmpfs: [/tmp]`, `shm_size: 512mb`) na rede Docker dedicada `screenshot`, conectada apenas a `rabbitmq` e `minio`, sem acesso a banco ou demais serviços (ADR-001 item 13). Valida URL inicial, redirecionamentos e IP conectado contra endereços privados/loopback/link-local/metadados/IPv4-mapped IPv6.
+- **Gravação de vídeo:** `services/capture-video-worker` grava `.webm` via Playwright em `/tmp`, calcula SHA-256 em stream, envia para `records/<recordId>/video.webm` com `capture_worker` e publica `CaptureExecuted` ao receber conclusão; em cancelamento ou falha, descarta os temporários sem enviar evidência.
+- **Expiração periódica (ADR-005):** `ExpireStaleRecords` em `services/capture` detecta registros presos acima dos TTLs configuráveis (`5 min` em `queued`, `10 min` em `screenshot in_progress`, `60 min` em `video in_progress`), marca como `failed` e publica `CaptureFailed` via outbox para que `payments` devolva o crédito reservado.
+
+## 27. Limitações conhecidas da frente A
+
+| Limitação | ADR afetada | Situação |
+| :--- | :--- | :--- |
+| Chave de assinatura Ed25519 em volume local do serviço `capture`, sem cofre externo (mesma decisão da frente C). | ADR-001 (item 12), ADR-002 (item 6) | Limitação aceita nesta entrega. |
+| MinIO single-node (espelho `pgsty/minio`) sem replicação distribuída, cópia externa, backup agendado do banco ou testes automatizados de restauração. | ADR-006 | Fora desta entrega. |
+| Relatório em PDF (REQ 14), arquivo ZIP (REQ 15) e links temporários de download do storage. | ADR-001 (item 14), ADR-002 (item 10) | Fora do escopo até REQ 14 e REQ 15. |
+
 ## O que ainda está aberto
 
 | Item em aberto                                                                                      | Quando se resolve                        |

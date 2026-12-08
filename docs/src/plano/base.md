@@ -1,6 +1,6 @@
 # Base para trabalhar em paralelo
 
-O que já existe no repositório e por onde cada frente começa. A frente C (organizações e créditos) está pronta; veja os [avisos para as frentes A e B](avisos-frente-c.md). Dos requisitos das frentes A e B, a lista e os detalhes de registros (REQ 12 e 13) e o e-mail de conclusão (REQ 10 e 11) funcionam. A captura já inicia, conclui e cancela vídeos, ainda sem gravar arquivo.
+O que já existe no repositório. As frentes A, B e C estão implementadas no escopo desta entrega (com as limitações registradas em [Decisões](../decisoes.md), itens 25 e 27). Captura de tela (REQ 08 e REQ 11), vídeo de navegação com gravação `.webm` (REQ 08 e REQ 09), selagem de manifesto Ed25519 no MinIO imutável (`SealEvidence`), lista e detalhes (REQ 12 e REQ 13) e e-mails de conclusão (REQ 10 e REQ 11) funcionam ponta a ponta.
 
 ## Preparar o ambiente
 
@@ -25,7 +25,7 @@ make dev
 3. Crie uma conta, confirme pelo Mailpit (`http://localhost:8025`) e entre.
 4. Abra **Organizações** e crie uma organização.
 
-O esperado nas rotas: sem login, 401; `/v1/records` com login, 200; `/v1/records/:id` inexistente, 404; `/v1/captures` com captura de tela, 501. `/v1/organizations/me` responde `{ id, name, role }` para membro e 404 `not_member` para quem não tem organização. O `X-Org-Id` é validado de verdade pela Identidade: organização da qual a conta não faz parte, 403 `not_member`; Identidade fora do ar, 503 `unavailable`.
+O esperado nas rotas: sem login, 401; `GET /v1/keys/manifest` sem login, 200 (JWKS Ed25519); `/v1/records` com login, 200; `/v1/records/:id` inexistente, 404; `POST /v1/captures` com captura de tela, 201 (`queued`); `POST /v1/captures` com vídeo, 201 (`in_progress`). `/v1/organizations/me` responde `{ id, name, role }` para membro e 404 `not_member` para quem não tem organização. O `X-Org-Id` é validado de verdade pela Identidade: organização da qual a conta não faz parte, 403 `not_member`; Identidade fora do ar, 503 `unavailable`.
 
 ## Testar a lista de registros
 
@@ -45,13 +45,15 @@ Em **Novo registro**, escolha o vídeo, informe um endereço público e um títu
 
 | Parte | Onde | Estado |
 | :--- | :--- | :--- |
-| Eventos | `packages/events/src/records.ts` | Esquemas definidos; a captura publica os de vídeo |
-| Captura | `services/capture` | Início, conclusão, cancelamento e falha do vídeo; captura de tela responde 501 |
+| Eventos | `packages/events/src/records.ts` | Esquemas definidos; captura e workers publicam eventos de tela e vídeo |
+| Captura | `services/capture` | Início, acompanhamento, conclusão, cancelamento, falha, selagem Ed25519 (`SealEvidence`), chave pública (`/v1/keys/manifest`) e expiração periódica (`ExpireStaleRecords`) |
+| Workers | `services/capture-screenshot-worker` e `services/capture-video-worker` | Captura de tela isolada (rede `screenshot`) e vídeo ao vivo com gravação `.webm`, ambos enviando ao MinIO com credencial write-only `capture_worker` |
+| Armazenamento | `infra/minio/init-minio.sh` | MinIO single-node (`pgsty/minio`) com bucket `veridt-evidence` em Object Lock `GOVERNANCE` |
 | Registros | `services/records` | Cópia de leitura atualizada por eventos com lista e detalhes (REQ 12 e 13) |
-| Gateway | `gateway/src/routes.ts` | Rotas de captura, registros e organizações; repassa `X-Org-Id` |
+| Gateway | `gateway/src/routes.ts` | Rotas de captura, registros, organizações e `GET /v1/keys/manifest`; repassa `X-Org-Id` |
 | Organizações | `services/identity` | Prontas: papéis, convites, vínculo e auditoria ([Fluxos](../fluxos.md#organizações)) |
 | Créditos | `services/payments` | Prontos: compra, saldo, reserva, consumo e devolução ([Fluxos](../fluxos.md#créditos)) |
-| Interface | `web/src/pages` | Organizações, créditos, lista, detalhes e vídeo ao vivo; `organization-context-store` envia `X-Org-Id` |
+| Interface | `web/src/pages` | Organizações, créditos, novo registro (captura de tela e vídeo), sessão ao vivo com selagem, lista e detalhes |
 
 ## Substitutos temporários
 

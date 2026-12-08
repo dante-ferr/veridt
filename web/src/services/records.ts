@@ -43,6 +43,21 @@ export async function listRecords(page: number): Promise<RecordPage> {
 
 export type NewRecord = { kind: RecordKind; title: string; url: string };
 
+export type CaptureStatus = {
+  id: string;
+  title: string;
+  url: string;
+  kind: RecordKind;
+  status: RecordStatus;
+  startedAt: string;
+  finishedAt: string | null;
+};
+
+export async function getCapture(id: string): Promise<CaptureStatus> {
+  const { data } = await http.get<CaptureStatus>(`/captures/${id}`);
+  return data;
+}
+
 export async function startRecord(
   input: NewRecord,
 ): Promise<{ id: string; status: RecordStatus }> {

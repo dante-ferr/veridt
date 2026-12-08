@@ -17,37 +17,31 @@ Dentro de cada serviço, a dependência aponta para o domínio:
 
 ## Recorte deste projeto
 
-O mono-repo tem só o necessário aos REQ 01 a 05:
-
-| Pasta | Contexto de referência | Requisitos |
+| Pasta | Contexto de referência | Responsabilidade atual |
 | :--- | :--- | :--- |
-| `web` | Interface web | Telas do escopo |
-| `gateway` | API Gateway | Borda autenticada |
-| `services/identity` | Identidade | REQ 01 a REQ 04 |
-| `services/notification` | Notificação | E-mail de confirmação de cadastro e de recuperação de senha |
-| `services/payments` | Créditos e pagamentos | REQ 05, até a fronteira registrada em [Decisões](decisoes.md) |
+| `web` | Interface web | Login, cadastro, recuperação de senha, organizações, créditos, novo registro (tela e vídeo), sessão ao vivo, lista e detalhes |
+| `gateway` | API Gateway | Borda autenticada, proxy HTTP/WebSocket, repasse de `X-Org-Id` e rotas públicas (`/v1/keys/jwks`, `/v1/keys/manifest`) |
+| `services/identity` | Identidade | REQ 01 a REQ 04, organizações, vínculos, papéis e convites |
+| `services/notification` | Notificação | E-mails de cadastro, recuperação de senha, convites e conclusão de captura (REQ 10 e REQ 11) |
+| `services/payments` | Créditos e pagamentos | REQ 05, carteiras pessoal/organizacional, livro-razão e reserva/consumo/devolução de créditos |
+| `services/capture` | Captura | REQ 08, REQ 09 e REQ 11: ciclo de captura de tela e vídeo, reserva de créditos, selagem de manifesto Ed25519 (`SealEvidence`), chave pública (`/v1/keys/manifest`) e expiração periódica (`ExpireStaleRecords`) |
+| `services/capture-screenshot-worker` | Worker de captura de tela | Playwright em rede isolada (`screenshot`, acesso só a `rabbitmq` e `minio`), proteção anti-SSRF/redirecionamentos e upload write-only (`capture_worker`) |
+| `services/capture-video-worker` | Worker de vídeo | Pool de navegadores limpos de uso único com transmissão WebSocket, gravação `.webm` em `/tmp` e upload write-only (`capture_worker`) |
+| `services/records` | Registros e relatórios | REQ 12 e REQ 13: cópia de leitura atualizada por eventos e trilha de auditoria só de inclusão |
+| `infra/minio` | Armazenamento imutável | Inicialização idempotente do MinIO single-node (`veridt-evidence` com Object Lock `GOVERNANCE` e usuários de privilégio mínimo) |
 
-Frente C (organizações e créditos), implementada:
+Consumo e devolução de créditos saem dos eventos de captura. Regras e limitações em [Decisões](decisoes.md), itens 24 a 27.
 
-| Peça | Onde vive |
-| :--- | :--- |
-| Organizações, vínculos, papéis e convites | `services/identity` |
-| Livro-razão (`ledger_entries`), saldos (`wallet_balances`, por conta ou organização) e reservas | `services/payments` |
-| Rota interna de vínculo (Identidade) e de reserva (`POST /internal/v1/credit-reservations`, em pagamentos) | Só entre serviços, fora do gateway |
-| Adaptadores de vínculo (`HttpMembership`, `HttpMembershipDirectory`), com timeout e disjuntor | `services/capture`, `services/records` e `services/payments` |
-
-Consumo e devolução de créditos saem dos eventos de captura. Regras em [Decisões](decisoes.md), itens 24 e 25.
-
-`services/records` consome os eventos de registro (fila `records.views`) e responde a lista e os detalhes (REQ 12 e 13) e grava a trilha de auditoria. `services/capture-video-worker` roda o navegador do vídeo ao vivo, sem acesso ao banco. `services/capture` cuida do ciclo do vídeo (iniciar, concluir, cancelar, falhar); a captura de tela responde 501. Veja a [base](plano/base.md). O Prometheus acompanha endereços, filas e erros (veja [Decisões do plano](plano/decisoes.md)). Relatórios (REQ 14 e 15) ficam fora.
+O Prometheus acompanha endereços, filas e erros (veja [Decisões do plano](plano/decisoes.md)). Relatórios e ZIP (REQ 14 e 15) ficam fora.
 
 ## O que dá para executar hoje
 
-1. `make up` sobe Postgres, RabbitMQ, Mailpit, identidade, notificação, créditos, os esqueletos de captura e registros e o gateway em `http://localhost:8080`.
+1. `make up` sobe Postgres, RabbitMQ, MinIO (`minio` + `minio-init`), Mailpit, identidade, notificação, créditos, captura, workers de vídeo e captura de tela, registros, monitoramento e o gateway em `http://localhost:8080`.
 2. `make web-dev` abre o Vite em `http://localhost:5173`. O Vite encaminha `/v1` para o gateway. Esse comando é o ambiente de desenvolvimento da interface. O build estático (`vite build`) é produção. A leitura fica em [Decisões](decisoes.md), item 19.
 3. `make test` roda os testes dos pacotes e dos serviços.
 4. `make docs-serve` publica este livro em `http://localhost:3000`.
 
-O comportamento HTTP está em [Fluxos](fluxos.md). Mailpit mostra os e-mails em `http://localhost:8025`.
+O comportamento HTTP está em [Fluxos](fluxos.md). Mailpit mostra os e-mails em `http://localhost:8025` e o console do MinIO abre em `http://localhost:9001`.
 
 ## Uso do veridt-sketch
 

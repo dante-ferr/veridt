@@ -7,6 +7,11 @@ export function useStartRecord() {
   return useMutation({
     mutationFn: startRecord,
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.records._def }),
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.records._def }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.credits.balance._def,
+        }),
+      ]),
   });
 }

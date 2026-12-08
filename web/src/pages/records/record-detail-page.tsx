@@ -9,9 +9,13 @@ import { Heading } from "@/components/ui/heading";
 import { Hint } from "@/components/ui/hint";
 import { Text } from "@/components/ui/text";
 import { TextLink } from "@/components/ui/text-link";
+import { useGetMyOrganization } from "@/hooks/organizations/use-get-my-organization";
+import { useCancelRecord } from "@/hooks/records/use-cancel-record";
 import { useGetRecord } from "@/hooks/records/use-get-record";
 import { errorMessage } from "@/lib/api-error";
 import { formatDateTimeUtc } from "@/lib/format";
+import { can } from "@/lib/organization-permissions";
+import { useOrganizationContextStore } from "@/stores/organization-context-store";
 
 const kinds = {
   screenshot: "Captura de tela",
@@ -25,7 +29,21 @@ function count(value: number, singular: string) {
 export default function RecordDetailPage() {
   const { id = "" } = useParams();
   const recordQuery = useGetRecord(id);
+  const cancelRecord = useCancelRecord();
+  const organizationId = useOrganizationContextStore(
+    (state) => state.organizationId,
+  );
+  const organizationQuery = useGetMyOrganization();
   const record = recordQuery.data;
+
+  const canCancel =
+    organizationId === null ||
+    (organizationQuery.data != null &&
+      can(organizationQuery.data.role, "record_evidence"));
+
+  const isActiveScreenshot =
+    record?.kind === "screenshot" &&
+    (record.status === "queued" || record.status === "in_progress");
 
   return (
     <>
@@ -35,6 +53,9 @@ export default function RecordDetailPage() {
       {recordQuery.isPending ? <Text muted>Carregando registro…</Text> : null}
       {recordQuery.isError ? (
         <Alert>{errorMessage(recordQuery.error)}</Alert>
+      ) : null}
+      {cancelRecord.isError ? (
+        <Alert>{errorMessage(cancelRecord.error)}</Alert>
       ) : null}
       {record ? (
         <>
@@ -49,6 +70,15 @@ export default function RecordDetailPage() {
                 <Link to={`/records/${record.id}/session`}>
                   Abrir navegação
                 </Link>
+              </Button>
+            ) : null}
+            {isActiveScreenshot && canCancel ? (
+              <Button
+                variant="danger"
+                disabled={cancelRecord.isPending}
+                onClick={() => cancelRecord.mutate(record.id)}
+              >
+                {cancelRecord.isPending ? "Cancelando…" : "Cancelar captura"}
               </Button>
             ) : null}
           </div>

@@ -86,6 +86,24 @@ Consumo e devolução vêm dos eventos da captura, na fila `payments.capture-eve
 
 A captura chama essa rota pelo `HttpCreditReservation` (`services/capture/src/infrastructure`), com timeout de 2 s e disjuntor (opossum). Falha, disjuntor aberto ou reserva já encerrada viram `unavailable`.
 
+## Captura e evidências
+
+Serviços em `services/capture`, `services/capture-screenshot-worker`, `services/capture-video-worker` e `services/records`. O contrato completo está em `services/capture/openapi.yaml` e `services/records/openapi.yaml`.
+
+| Método e caminho | Autenticação | Efeito |
+| :--- | :--- | :--- |
+| `POST /v1/captures` | Bearer (+ `X-Org-Id` opcional) | Inicia `screenshot` (`queued`) ou `navigation_video` (`in_progress`) após validar URL/DNS e reservar 1 crédito |
+| `GET /v1/captures/:id` | Bearer (+ `X-Org-Id` opcional) | Consulta o estado atual de uma captura (`queued`, `in_progress`, `completed`, `failed`, `cancelled`) |
+| `POST /v1/captures/:id/conclude` | Bearer (+ `X-Org-Id` opcional) | Encerra a gravação de vídeo e dispara finalização do `.webm`, upload e selagem assíncrona do manifesto (`204`) |
+| `POST /v1/captures/:id/cancel` | Bearer (+ `X-Org-Id` opcional) | Cancela captura em `queued` ou `in_progress` e publica `CaptureCancelled` para devolver o crédito (`204`) |
+| `GET /v1/keys/manifest` | pública | Chave pública Ed25519 (JWKS) para verificação externa dos manifestos assinados |
+| `GET /v1/records` | Bearer (+ `X-Org-Id` opcional) | Lista paginada dos registros do contexto atual (REQ 12) |
+| `GET /v1/records/:id` | Bearer (+ `X-Org-Id` opcional) | Detalhes do registro com `manifestHash`, `imageCount`, `videoCount` e `authorName` (REQ 13) |
+
+No contexto organizacional (`X-Org-Id`), `admin` e `employee` podem iniciar, concluir e cancelar capturas; `consultant` pode apenas consultar (`GET /v1/captures/:id`, `GET /v1/records`, `GET /v1/records/:id`) e recebe `403 forbidden` em ações de escrita.
+
+Ao concluir uma captura (tela ou vídeo), o worker envia o artefato ao bucket imutável `veridt-evidence` (`records/<id>/screenshot.png` ou `records/<id>/video.webm`) usando a credencial write-only `capture_worker` e publica `CaptureExecuted`. O `services/capture` recalcula o SHA-256 em stream no MinIO, gera o manifesto JSON canônico com metadados técnicos e hora UTC do servidor, assina com Ed25519, grava `records/<id>/manifest.json` no bucket e publica `CaptureCompleted` via outbox (consumindo o crédito em `payments`, atualizando `records` e enviando o e-mail de conclusão em `notification`). Registros presos além do TTL são encerrados por `ExpireStaleRecords` com `CaptureFailed`, devolvendo o crédito.
+
 ## O que este recorte não faz
 
-Não há webhook, PIX nem checkout: o gateway responde 404 para esses caminhos, e o pedido para em `billing_recorded`. A captura e os registros autenticam e conferem o vínculo, mas as rotas de registro respondem 501 até as frentes A e B entregarem. Não há relatório. Organizações e reserva de créditos estão implementadas; o que as outras frentes precisam fazer está em [Avisos da frente C](plano/avisos-frente-c.md).
+Não há webhook, PIX nem checkout (REQ 06 e REQ 07): o gateway responde 404 para esses caminhos, e o pedido para em `billing_recorded`. Também ficam fora relatório PDF (REQ 14), arquivo ZIP (REQ 15), links temporários de download do storage e as limitações registradas em [Decisões](decisoes.md), itens 25 e 27.

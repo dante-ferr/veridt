@@ -17,7 +17,14 @@ Equivalente com npm:
 npm run dev
 ```
 
-O Vite fica em `http://localhost:5173` e encaminha `/v1` para o gateway em `http://localhost:8080`. Os e-mails locais aparecem no Mailpit em `http://localhost:8025`. O comportamento da API está em `docs/src/fluxos.md`.
+O Vite fica em `http://localhost:5173` e encaminha `/v1` para o gateway em `http://localhost:8080`. Os e-mails locais aparecem no Mailpit em `http://localhost:8025`, o console do MinIO (armazenamento imutável) em `http://localhost:9001` e a chave pública Ed25519 dos manifestos em `GET http://localhost:8080/v1/keys/manifest`. O comportamento da API está em `docs/src/fluxos.md`.
+
+### Roteiro rápido de demonstração
+
+1. Crie uma conta em `http://localhost:5173/register`, confirme o e-mail no Mailpit (`http://localhost:8025`) e faça login.
+2. Em **Créditos**, compre um pacote para creditar o saldo.
+3. Em **Novo registro**, teste uma **Captura de tela** (ex.: `https://example.com/`) acompanhando a fila até a conclusão com manifesto assinado, ou um **Vídeo de navegação** navegando ao vivo e clicando em **Concluir gravação**.
+4. Consulte o hash do manifesto assinado em **Registros** (detalhes do registro) e no e-mail de conclusão recebido no Mailpit; os artefatos e `manifest.json` ficam gravados no bucket `veridt-evidence` do MinIO (`http://localhost:9001`).
 
 Ao encerrar o Vite (Ctrl+C), os containers continuam rodando. Para parar a stack:
 

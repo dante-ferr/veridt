@@ -24,6 +24,16 @@ Os nomes de A, B e C ainda não foram atribuídos. Cada pessoa entrega o backend
 | REQ 11, concluir captura de tela | A captura termina, o manifesto é conferido e o registro fica concluído. | 3 |
 | Durabilidade, ADR-006 | MinIO distribuído, cópia externa, backup do banco, verificação de integridade e testes de restauração. | 6 |
 
+Situação da frente A em 2026-12-08:
+
+| Tarefa | Situação |
+| :--- | :--- |
+| REQ 08, iniciar registro (captura de tela) | Feita |
+| Gerador de evidência (`SealEvidence`, Ed25519, MinIO WORM, vídeo `.webm`) | Feita |
+| Isolamento da captura (`capture-screenshot-worker` na rede `screenshot` + anti-SSRF) | Feita |
+| REQ 11, concluir captura de tela e expiração periódica (ADR-005) | Feita |
+| Durabilidade completa, ADR-006 | Fora desta entrega ([Decisões](../decisoes.md#27-limitações-conhecidas-da-frente-a)) |
+
 ### B: vídeo e consulta dos registros
 
 | Tarefa | O que entregar | Peso |
