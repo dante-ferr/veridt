@@ -41,9 +41,21 @@ describe('routes', () => {
     expect(classifyRoute('GET', `/v1/records/${id}`)).toBe('protected')
     expect(classifyRoute('DELETE', `/v1/organizations/me/invites/${id}`)).toBe('protected')
     expect(classifyRoute('DELETE', `/v1/records/${id}`)).toBe('missing')
+    expect(classifyRoute('GET', '/v1/organizations/me/invites')).toBe('protected')
+    expect(classifyRoute('POST', `/v1/organizations/me/invites/${id}/resend`)).toBe('protected')
+    expect(classifyRoute('GET', '/v1/invites/preview?token=abc')).toBe('protected')
+    expect(upstreamFor('/v1/invites/preview?token=abc')).toBe('identity')
+    expect(upstreamFor(`/v1/organizations/me/invites/${id}/resend`)).toBe('identity')
     expect(upstreamFor(`/v1/captures/${id}`)).toBe('capture')
     expect(upstreamFor('/v1/records')).toBe('records')
     expect(upstreamFor('/v1/organizations/me')).toBe('identity')
+  })
+
+  it('never routes internal service endpoints', () => {
+    const id = '4f0b1a0e-6d2c-4a1e-9b55-0c2a6d9e1f10'
+    expect(classifyRoute('GET', `/internal/v1/organizations/${id}/members/${id}`)).toBe('missing')
+    expect(classifyRoute('GET', `/v1/internal/accounts/${id}/contact`)).toBe('missing')
+    expect(classifyRoute('POST', '/internal/v1/credit-reservations')).toBe('missing')
   })
 
   it('blocks the request after the limit inside the window', () => {
