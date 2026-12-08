@@ -8,6 +8,7 @@ export type OrderView = {
   pricePerCreditCents: number
   totalCents: number
   state: string
+  buyerName: string | null
   billing: Billing
   createdAt: string
 }
@@ -20,6 +21,7 @@ export function present(order: StoredOrder): OrderView {
     pricePerCreditCents: order.pricePerCreditCents,
     totalCents: order.totalCents,
     state: order.state,
+    buyerName: order.buyerName,
     billing: order.billing,
     createdAt: order.createdAt.toISOString(),
   }

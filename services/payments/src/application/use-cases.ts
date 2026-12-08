@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { freezePackage, type PackageOffer } from '../domain/catalog'
+import type { WalletOwner } from '../domain/reservation'
 import { CreditStore } from './credit-store'
 import { present, type OrderView } from './order-view'
 import { fail, ok, type Result } from './result'
@@ -18,8 +19,8 @@ export class ListCreditPackages {
 export class ListCreditOrders {
   constructor(private readonly store: CreditStore) {}
 
-  async execute(accountId: string): Promise<OrderView[]> {
-    const orders = await this.store.listOrders({ ownerType: 'account', ownerId: accountId })
+  async execute(input: { owner: WalletOwner }): Promise<OrderView[]> {
+    const orders = await this.store.listOrders(input.owner)
     return orders.map(present)
   }
 }
@@ -28,8 +29,8 @@ export class ListCreditOrders {
 export class GetCreditOrder {
   constructor(private readonly store: CreditStore) {}
 
-  async execute(accountId: string, id: string): Promise<Result<OrderView>> {
-    const order = await this.store.findOrder({ ownerType: 'account', ownerId: accountId, id })
+  async execute(input: { owner: WalletOwner; id: string }): Promise<Result<OrderView>> {
+    const order = await this.store.findOrder({ ...input.owner, id: input.id })
     if (!order) return fail('not_found', 'Order not found.', 404)
     return ok(present(order))
   }

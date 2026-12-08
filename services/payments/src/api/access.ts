@@ -8,7 +8,7 @@ export async function accessFrom(
   keys: ReturnType<typeof remoteJwks>,
   config: Pick<Config, 'issuer' | 'audience'>,
 ): Promise<Access> {
-  const token = bearer(header)
+  const token = bearerToken(header)
   if (!token) throw unauthenticated()
   try {
     return await verifyAccessToken(token, keys, { issuer: config.issuer, audience: config.audience })
@@ -27,7 +27,7 @@ function unauthenticated(): HttpException {
   return new HttpException({ error: 'unauthenticated', message: 'Sign in to continue.' }, 401)
 }
 
-function bearer(header: string | undefined): string | null {
+export function bearerToken(header: string | undefined): string | null {
   if (!header) return null
   const [scheme, token] = header.split(' ')
   if (scheme !== 'Bearer' || !token) return null

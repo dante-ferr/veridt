@@ -50,7 +50,9 @@ Rota interna, fora do gateway: `GET /internal/v1/organizations/:organizationId/m
 
 ## Créditos
 
-Serviço em `services/payments`. O pedido não abre cobrança. Ao gravar o faturamento, o serviço lança `+N` no livro-razão (`ledger_entries`, só de inclusão) e soma o mesmo valor em `wallet_balances`, na mesma transação. Carteiras são identificadas por titular (`owner_type` `account` ou `organization`, e `owner_id`); por enquanto só a pessoal é usada.
+Serviço em `services/payments`. O pedido não abre cobrança. Ao gravar o faturamento, o serviço lança `+N` no livro-razão (`ledger_entries`, só de inclusão) e soma o mesmo valor em `wallet_balances`, na mesma transação. Carteiras são identificadas por titular (`owner_type` `account` ou `organization`, e `owner_id`).
+
+Com o cabeçalho `X-Org-Id`, compra, saldo e pedidos usam a carteira da organização. O serviço consulta o papel na Identidade (rota interna de vínculo, timeout de 2 s e disjuntor): só admin e funcionário usam essa carteira (tabela em `domain/wallet-access.ts`). Consultor recebe 403 `forbidden`, quem não é membro 403 `not_member`, e Identidade fora do ar 503 `unavailable`. Sem o cabeçalho, nada é consultado na Identidade. A compra pela organização copia o nome do comprador para o pedido (`buyerName`, buscado na Identidade antes da transação); a compra pessoal guarda `buyerName` nulo. Pedido de outro titular responde 404.
 
 | Método e caminho            | Autenticação | Efeito                                                                         |
 | :-------------------------- | :----------- | :----------------------------------------------------------------------------- |
@@ -78,7 +80,7 @@ Rota interna, fora do gateway, chamada pela captura:
 | :--- | :--- | :--- |
 | `POST /internal/v1/credit-reservations` | `x-service-token` e Bearer do usuário | Reserva 1 crédito para `{ recordId, kind }` |
 
-Respostas: 201 `{ recordId, status: "reserved" }` na reserva nova; 200 com o estado atual quando a reserva do mesmo `recordId` já existe; 409 `insufficient_balance`; 403 com `X-Org-Id` (a carteira da organização ainda não existe); 401 sem credencial de serviço ou sem token válido. A baixa no saldo é um `UPDATE` condicionado a `available >= 1`, então reservas simultâneas nunca deixam o saldo negativo, e o mesmo `recordId` reserva uma vez só.
+Respostas: 201 `{ recordId, status: "reserved" }` na reserva nova; 200 com o estado atual quando a reserva do mesmo `recordId` já existe; 409 `insufficient_balance`; com `X-Org-Id`, a reserva usa a carteira da organização para admin e funcionário, 403 `forbidden` para consultor, 403 `not_member` para quem não é membro e 503 se a Identidade não responder; 401 sem credencial de serviço ou sem token válido. A baixa no saldo é um `UPDATE` condicionado a `available >= 1`, então reservas simultâneas nunca deixam o saldo negativo, e o mesmo `recordId` reserva uma vez só.
 
 Consumo e devolução vêm dos eventos da captura, na fila `payments.capture-events` (com `payments.capture-events.dlq`): `CaptureCompleted` consome a reserva; `CaptureFailed` e `CaptureCancelled` devolvem o crédito para a carteira original e publicam `CreditReturned` pela outbox. Só reservas em `reserved` mudam de estado, então eventos repetidos ou atrasados não têm efeito. Detectar reserva presa é da captura (ADR-005); o serviço de créditos não tem tarefa de expiração.
 

@@ -2,8 +2,10 @@ import { Body, Controller, Headers, HttpException, Post, Res } from '@nestjs/com
 import { remoteJwks } from '@veridt/auth'
 import { z } from 'zod'
 import { ReserveCredit } from '../application/reserve-credit'
+import { ResolveWalletOwner } from '../application/resolve-wallet-owner'
 import { Config } from '../infrastructure/config'
 import { accessFrom, sameSecret } from './access'
+import { walletOwnerFrom } from './wallet-owner'
 
 const reservationBody = z.object({
   recordId: z.string().uuid(),
@@ -16,6 +18,7 @@ export class CreditReservationsController {
 
   constructor(
     private readonly reserveCredit: ReserveCredit,
+    private readonly resolveOwner: ResolveWalletOwner,
     private readonly config: Config,
   ) {}
 
@@ -32,18 +35,12 @@ export class CreditReservationsController {
     }
     this.jwks ??= remoteJwks(this.config.jwksUrl)
     const access = await accessFrom(authorization, this.jwks, this.config)
-    if (organizationId) {
-      throw new HttpException(
-        { error: 'forbidden', message: 'Organization credit wallets are not available yet.' },
-        403,
-      )
-    }
+    const owner = await walletOwnerFrom(this.resolveOwner, { accountId: access.sub, authorization, organizationId })
     const input = reservationBody.parse(body)
     const result = await this.reserveCredit.execute({
       recordId: input.recordId,
       kind: input.kind,
-      ownerType: 'account',
-      ownerId: access.sub,
+      ...owner,
       actorId: access.sub,
     })
     if (result.outcome === 'insufficient_balance') {
