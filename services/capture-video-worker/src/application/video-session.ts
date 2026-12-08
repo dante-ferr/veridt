@@ -1,5 +1,5 @@
 import type { Command } from '../domain/command'
-import type { AuditPublisher, Frame, RemoteBrowser, SessionOwner } from './ports'
+import type { AuditPublisher, Frame, RecordedVideo, RemoteBrowser, SessionOwner } from './ports'
 
 export type EndReason = 'expired' | 'disconnected' | 'browser_failed' | 'concluded' | 'cancelled'
 
@@ -26,7 +26,7 @@ export class VideoSession {
     private readonly browser: RemoteBrowser,
     private readonly audit: AuditPublisher,
     private readonly limitMs: number,
-    private readonly onEnd: (reason: EndReason) => void,
+    private readonly onEnd: (reason: EndReason, recording: RecordedVideo | null) => void | Promise<void>,
   ) {}
 
   async start(): Promise<void> {
@@ -79,8 +79,8 @@ export class VideoSession {
     this.ended = true
     if (this.timer) clearTimeout(this.timer)
     this.viewer?.end(reason)
-    await this.browser.close().catch(() => undefined)
-    this.onEnd(reason)
+    const recording = await this.browser.close().catch(() => null)
+    await this.onEnd(reason, recording)
   }
 
   private record(action: string, detail: Record<string, string> = {}): void {

@@ -8,6 +8,7 @@
     "start": "node dist/main.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.758.0",
     "@veridt/auth": "0.1.0",
     "@veridt/events": "0.1.0",
     "amqplib": "^0.10.5",

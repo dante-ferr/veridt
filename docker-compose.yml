@@ -181,8 +181,6 @@ services:
     environment:
       DATABASE_URL: postgresql://capture:${CAPTURE_DB_PASSWORD:-capture_local}@postgres:5432/veridt?schema=capture
       RABBIT_URL: amqp://veridt:${RABBITMQ_PASSWORD:-veridt_local}@rabbitmq:5672
-      # No evidence is generated yet: concluding is for local development only.
-      CONCLUDE_WITHOUT_EVIDENCE: ${CONCLUDE_WITHOUT_EVIDENCE:-true}
       JWKS_URL: http://identity:3000/v1/keys/jwks
       JWT_ISSUER: veridt-identity
       JWT_AUDIENCE: veridt
@@ -257,6 +255,11 @@ services:
       JWKS_URL: http://identity:3000/v1/keys/jwks
       JWT_ISSUER: veridt-identity
       JWT_AUDIENCE: veridt
+      S3_ENDPOINT: http://minio:9000
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${EVIDENCE_BUCKET:-veridt-evidence}
+      S3_ACCESS_KEY: ${MINIO_WORKER_USER:-capture_worker}
+      S3_SECRET_KEY: ${MINIO_WORKER_PASSWORD:-capture_worker_local}
       TZ: America/Sao_Paulo
     # Pool of clean browsers (ADR-004). Each is single use: it exits after a session and starts clean.
     deploy:
@@ -272,6 +275,10 @@ services:
         condition: service_healthy
       identity:
         condition: service_healthy
+      minio:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3010/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 3s

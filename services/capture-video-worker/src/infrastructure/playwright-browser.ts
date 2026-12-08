@@ -1,26 +1,52 @@
+import { randomUUID } from 'node:crypto'
 import { lookup } from 'node:dns/promises'
-import { chromium, type Browser, type Page } from 'playwright'
-import type { Frame, RemoteBrowser } from '../application/ports'
+import { mkdir } from 'node:fs/promises'
+import { isIP } from 'node:net'
+import { join } from 'node:path'
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright'
+import type { Frame, RecordedVideo, RemoteBrowser } from '../application/ports'
 import { viewport, type Command } from '../domain/command'
-import { isPublicIp, parseWebUrl } from '../domain/url-policy'
+import { isBrowserLocalScheme, isPublicIp, parseWebUrl } from '../domain/url-policy'
 
 const loadTimeout = 30_000
 
 export class PlaywrightBrowser implements RemoteBrowser {
   private browser: Browser | null = null
+  private context: BrowserContext | null = null
   private page: Page | null = null
+  private tempDir: string | null = null
+  private lastUrl = ''
+
+  constructor(private readonly recordId: string) {}
 
   async open(url: string, onFrame: (frame: Frame) => void): Promise<void> {
-    if (!(await isAllowed(url))) throw new Error('blocked_url')
+    if (!(await isAllowedNavigation(url))) throw new Error('blocked_url')
+    const tempDir = join('/tmp', `veridt-video-${this.recordId}-${randomUUID().slice(0, 8)}`)
+    await mkdir(tempDir, { recursive: true })
+    this.tempDir = tempDir
+    this.lastUrl = url
+
     this.browser = await chromium.launch()
-    const context = await this.browser.newContext({ viewport })
-    // Not the full isolation of ADR-001: redirects and rebinding need the network block.
+    const context = await this.browser.newContext({
+      viewport,
+      recordVideo: { dir: tempDir, size: viewport },
+    })
+    this.context = context
+
+    // Blocks private IPs and internal Docker services (minio, rabbitmq, identity, gateway) on requests and redirects.
     await context.route('**/*', async (route) => {
-      if (await isAllowed(route.request().url())) await route.continue()
+      const request = route.request()
+      const targetUrl = request.url()
+      const allowed = request.isNavigationRequest()
+        ? await isAllowedNavigation(targetUrl)
+        : await isAllowedSubresource(targetUrl)
+      if (allowed) await route.continue()
       else await route.abort('blockedbyclient')
     })
+
     const page = await context.newPage()
     this.page = page
+
     // Only one page is transmitted, so new tabs open in it.
     context.on('page', (popup) => {
       popup
@@ -28,13 +54,18 @@ export class PlaywrightBrowser implements RemoteBrowser {
         .then(async () => {
           const target = popup.url()
           await popup.close()
-          await page.goto(target, { timeout: loadTimeout })
+          if (await isAllowedNavigation(target)) {
+            await page.goto(target, { timeout: loadTimeout })
+          }
         })
         .catch(() => undefined)
     })
+
     const cdp = await context.newCDPSession(page)
     cdp.on('Page.screencastFrame', ({ data, sessionId }) => {
-      onFrame({ data, url: page.url() })
+      const currentUrl = page.url()
+      if (currentUrl && currentUrl !== 'about:blank') this.lastUrl = currentUrl
+      onFrame({ data, url: currentUrl })
       cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => undefined)
     })
     await cdp.send('Page.startScreencast', {
@@ -43,6 +74,7 @@ export class PlaywrightBrowser implements RemoteBrowser {
       maxWidth: viewport.width,
       maxHeight: viewport.height,
     })
+
     // A slow or broken site still leaves the session usable.
     page.goto(url, { waitUntil: 'domcontentloaded', timeout: loadTimeout }).catch(() => undefined)
   }
@@ -69,7 +101,7 @@ export class PlaywrightBrowser implements RemoteBrowser {
         await page.keyboard.type(command.text)
         break
       case 'navigate':
-        if (await isAllowed(command.url)) await page.goto(command.url, { timeout: loadTimeout })
+        if (await isAllowedNavigation(command.url)) await page.goto(command.url, { timeout: loadTimeout })
         break
       case 'back':
         await page.goBack({ timeout: loadTimeout })
@@ -97,15 +129,58 @@ export class PlaywrightBrowser implements RemoteBrowser {
     )
   }
 
-  async close(): Promise<void> {
-    await this.browser?.close()
+  async close(): Promise<RecordedVideo | null> {
+    const browser = this.browser
+    const context = this.context
+    const page = this.page
+    const tempDir = this.tempDir
+    this.browser = null
+    this.context = null
+    this.page = null
+    this.tempDir = null
+
+    const browserVersion = browser ? `Chromium ${browser.version()}` : 'Chromium'
+    const finalUrl = (page && !page.isClosed() ? page.url() : '') || this.lastUrl
+    // Capture video handle before closing; Playwright flushes the .webm only after page and context close.
+    const video = page?.video() ?? null
+
+    try {
+      if (page && !page.isClosed()) {
+        await page.close().catch(() => undefined)
+      }
+      if (context) {
+        await context.close().catch(() => undefined)
+      }
+      const videoPath = video ? await video.path().catch(() => null) : null
+      return {
+        videoPath,
+        tempDir,
+        finalUrl,
+        browserVersion,
+        viewport,
+      }
+    } finally {
+      await browser?.close().catch(() => undefined)
+    }
   }
 }
 
-async function isAllowed(value: string): Promise<boolean> {
+async function isAllowedNavigation(value: string): Promise<boolean> {
   const url = parseWebUrl(value)
-  if (!url) return /^(data|blob|about):/.test(value)
-  const host = url.hostname.replace(/^\[|\]$/g, '')
+  if (!url) return false
+  return isPublicHost(url.hostname)
+}
+
+async function isAllowedSubresource(value: string): Promise<boolean> {
+  if (isBrowserLocalScheme(value)) return true
+  const url = parseWebUrl(value)
+  if (!url) return false
+  return isPublicHost(url.hostname)
+}
+
+async function isPublicHost(rawHostname: string): Promise<boolean> {
+  const host = rawHostname.replace(/^\[|\]$/g, '')
+  if (isIP(host)) return isPublicIp(host)
   const answers = await lookup(host, { all: true }).catch(() => [])
   return answers.length > 0 && answers.every((answer) => isPublicIp(answer.address))
 }

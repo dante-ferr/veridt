@@ -6,7 +6,7 @@ function setup() {
   let closed = false
   const session = new VideoSession(
     { recordId: 'record', accountId: 'account', organizationId: null, url: 'https://example.com', title: 'T' },
-    { open: async () => undefined, run: async () => undefined, pointAt: async () => 'pointer', close: async () => void (closed = true) },
+    { open: async () => undefined, run: async () => undefined, pointAt: async () => 'pointer', close: async () => (closed = true, null) },
     { publish: async (_owner, action, detail) => void actions.push([action, detail]) },
     60_000,
     () => undefined,

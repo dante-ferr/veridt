@@ -94,17 +94,16 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
   /captures/{id}/conclude:
     post:
-      summary: Conclude a record in progress (development only while there is no evidence)
+      summary: Conclude a navigation video in progress and trigger evidence sealing
       parameters:
         - $ref: "#/components/parameters/Id"
         - $ref: "#/components/parameters/Organization"
       responses:
-        "204": { description: Concluded }
+        "204": { description: Conclusion requested }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" } # not_in_progress
-        "501": { $ref: "#/components/responses/Error" }
   /captures/{id}/cancel:
     post:
       summary: Cancel a record in progress

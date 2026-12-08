@@ -3,7 +3,7 @@ import type { Channel, ChannelModel, ConsumeMessage } from 'amqplib'
 import amqp from 'amqplib'
 import { captureExecuted } from '@veridt/events'
 import { BeginScreenshot } from '../application/begin-screenshot'
-import { CompleteScreenshot } from '../application/complete-screenshot'
+import { CompleteCapture } from '../application/complete-capture'
 import { Config } from './config'
 
 const exchange = 'veridt.events'
@@ -20,7 +20,7 @@ export class ScreenshotWorkerConsumer implements OnModuleInit, OnModuleDestroy {
 
   constructor(
     private readonly beginScreenshot: BeginScreenshot,
-    private readonly completeScreenshot: CompleteScreenshot,
+    private readonly completeCapture: CompleteCapture,
     private readonly config: Config,
   ) {}
 
@@ -98,14 +98,14 @@ export class ScreenshotWorkerConsumer implements OnModuleInit, OnModuleDestroy {
       return
     }
     const { id, data } = event.data
-    const outcome = await this.completeScreenshot.execute(event.data).catch((error: unknown) => {
-      log('complete_screenshot_error', { id, recordId: data.recordId, type: errorName(error) })
+    const outcome = await this.completeCapture.execute(event.data).catch((error: unknown) => {
+      log('complete_capture_error', { id, recordId: data.recordId, type: errorName(error) })
       return 'retry' as const
     })
 
     if (outcome === 'completed' || outcome === 'failed' || outcome === 'ignored') {
       channel.ack(message)
-      log('screenshot_processed', { id, recordId: data.recordId, outcome })
+      log('capture_processed', { id, recordId: data.recordId, outcome })
       return
     }
 

@@ -4,8 +4,11 @@ import type { CaptureRecord } from './record'
 
 export type FinalStatus = Extract<RecordStatus, 'completed' | 'failed' | 'cancelled'>
 
-// Stands in for the manifest hash until there is evidence to hash.
-export const missingEvidenceHash = '0'.repeat(64)
+export type CompletedEvidenceSummary = {
+  manifestHash: string
+  manifestKey?: string
+  artifactCount?: number
+}
 
 export function recordCreatedEvent(record: CaptureRecord): RecordEvent {
   const { title, url, kind, status } = record
@@ -14,12 +17,6 @@ export function recordCreatedEvent(record: CaptureRecord): RecordEvent {
     ...envelope(record.startedAt),
     data: { ...owner(record), title, url, kind, status, startedAt: record.startedAt.toISOString() },
   }
-}
-
-export type CompletedEvidenceSummary = {
-  manifestHash: string
-  manifestKey?: string
-  artifactCount?: number
 }
 
 export function recordFinishedEvent(
@@ -31,6 +28,9 @@ export function recordFinishedEvent(
   const data = { ...owner(record), finishedAt: at.toISOString() }
   if (status === 'failed') return { type: 'CaptureFailed', ...envelope(at), data }
   if (status === 'cancelled') return { type: 'CaptureCancelled', ...envelope(at), data }
+  if (!evidence?.manifestHash) {
+    throw new Error('Completed capture events require a sealed manifest hash.')
+  }
   const { title, url, kind } = record
   return {
     type: 'CaptureCompleted',
@@ -40,9 +40,9 @@ export function recordFinishedEvent(
       title,
       url,
       kind,
-      manifestHash: evidence?.manifestHash ?? missingEvidenceHash,
-      ...(evidence?.manifestKey ? { manifestKey: evidence.manifestKey } : {}),
-      ...(evidence?.artifactCount !== undefined ? { artifactCount: evidence.artifactCount } : {}),
+      manifestHash: evidence.manifestHash,
+      ...(evidence.manifestKey ? { manifestKey: evidence.manifestKey } : {}),
+      ...(evidence.artifactCount !== undefined ? { artifactCount: evidence.artifactCount } : {}),
     },
   }
 }

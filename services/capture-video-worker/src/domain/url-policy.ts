@@ -1,6 +1,6 @@
 import { BlockList, isIP } from 'node:net'
 
-const blocked = new BlockList()
+const blockedV4 = new BlockList()
 for (const [network, prefix] of [
   ['0.0.0.0', 8],
   ['10.0.0.0', 8],
@@ -11,16 +11,23 @@ for (const [network, prefix] of [
   ['192.168.0.0', 16],
   ['224.0.0.0', 3],
 ] as const) {
-  blocked.addSubnet(network, prefix, 'ipv4')
+  blockedV4.addSubnet(network, prefix, 'ipv4')
 }
 
 const globalV6 = new BlockList()
 globalV6.addSubnet('2000::', 3, 'ipv6')
 
-export function isPublicIp(address: string): boolean {
+export function isPublicIp(rawAddress: string): boolean {
+  const address = rawAddress.trim().replace(/^\[|\]$/g, '').split('%')[0] ?? ''
   const family = isIP(address)
-  if (family === 4) return !blocked.check(address, 'ipv4')
-  return family === 6 && globalV6.check(address, 'ipv6')
+  if (family === 4) return !blockedV4.check(address, 'ipv4')
+  if (family !== 6) return false
+  const lower = address.toLowerCase()
+  if (lower.startsWith('::ffff:')) {
+    const mapped = lower.slice(7)
+    return isIP(mapped) === 4 && !blockedV4.check(mapped, 'ipv4')
+  }
+  return globalV6.check(address, 'ipv6')
 }
 
 export function parseWebUrl(value: string): URL | null {
@@ -30,4 +37,8 @@ export function parseWebUrl(value: string): URL | null {
   } catch {
     return null
   }
+}
+
+export function isBrowserLocalScheme(value: string): boolean {
+  return /^(data|blob):/i.test(value) || value.toLowerCase() === 'about:blank'
 }

@@ -1,13 +1,12 @@
 import { Body, Controller, Get, Headers, HttpCode, Param, Post } from '@nestjs/common'
 import { z } from 'zod'
 import { CancelRecord, type CancelResult } from '../application/cancel-record'
-import { ConcludeRecord } from '../application/conclude-record'
+import { ConcludeRecord, type ConcludeResult } from '../application/conclude-record'
 import type { FinishResult } from '../application/finish-record'
 import { GetCapture } from '../application/get-capture'
 import { StartScreenshot } from '../application/start-screenshot'
 import { StartVideo, type StartResult } from '../application/start-video'
-import { Config } from '../infrastructure/config'
-import { httpError, notImplemented } from './errors'
+import { httpError } from './errors'
 import { RequestAccess } from './request-access'
 
 const newRecord = z.object({
@@ -33,7 +32,6 @@ export class CapturesController {
     private readonly getCapture: GetCapture,
     private readonly concludeRecord: ConcludeRecord,
     private readonly cancelRecord: CancelRecord,
-    private readonly config: Config,
   ) {}
 
   @Post()
@@ -85,8 +83,7 @@ export class CapturesController {
     @Headers('x-org-id') organizationId?: string,
   ) {
     const context = await this.access.from(authorization, organizationId)
-    if (!this.config.concludeWithoutEvidence) return notImplemented()
-    ensureFinished(await this.concludeRecord.execute(context, id))
+    ensureConcluded(await this.concludeRecord.execute(context, id))
   }
 
   @Post(':id/cancel')
@@ -104,6 +101,11 @@ export class CapturesController {
 function ensureFinished(result: FinishResult | 'not_found'): void {
   if (result === 'not_found') throw httpError(404, 'not_found', 'Record not found.')
   if (result === 'not_in_progress') throw httpError(409, 'not_in_progress', 'This record is no longer in progress.')
+}
+
+function ensureConcluded(result: ConcludeResult): void {
+  if (result === 'forbidden') throw httpError(403, 'forbidden', 'You cannot conclude records for this organization.')
+  ensureFinished(result)
 }
 
 function ensureCancelled(result: CancelResult): void {

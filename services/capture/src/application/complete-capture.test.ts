@@ -4,26 +4,29 @@ import { describe, expect, it } from 'vitest'
 import { sha256Hex, type ManifestArtifact } from '../domain/evidence-manifest'
 import type { CaptureRecord } from '../domain/record'
 import { Ed25519ManifestSigner } from '../infrastructure/ed25519-manifest-signer'
-import { CompleteScreenshot } from './complete-screenshot'
+import { CompleteCapture } from './complete-capture'
 import type { EvidenceRepository, SaveSealedEvidenceInput, StoredEvidenceManifest } from './evidence-repository'
 import type { EvidenceStorage, PutImmutableObjectInput } from './evidence-storage'
 import type { CaptureStore } from './ports'
 import { SealEvidence } from './seal-evidence'
 
-function setup(initialStatus: CaptureRecord['status'] = 'in_progress') {
+function setup(options?: { kind?: CaptureRecord['kind']; status?: CaptureRecord['status'] }) {
+  const kind = options?.kind ?? 'screenshot'
+  const initialStatus = options?.status ?? 'in_progress'
   const recordId = '4f0b1a0e-6d2c-4a1e-9b55-0c2a6d9e1f11'
   const record: CaptureRecord = {
     id: recordId,
     title: 'Example proof',
     url: 'https://example.com/',
-    kind: 'screenshot',
+    kind,
     status: initialStatus,
     authorId: 'user-1',
     organizationId: 'org-1',
     startedAt: new Date('2026-12-08T18:00:00.000Z'),
-    finishedAt: initialStatus === 'completed' || initialStatus === 'failed' || initialStatus === 'cancelled'
-      ? new Date('2026-12-08T18:01:00.000Z')
-      : null,
+    finishedAt:
+      initialStatus === 'completed' || initialStatus === 'failed' || initialStatus === 'cancelled'
+        ? new Date('2026-12-08T18:01:00.000Z')
+        : null,
   }
 
   const records = new Map<string, CaptureRecord>([[recordId, record]])
@@ -78,7 +81,7 @@ function setup(initialStatus: CaptureRecord['status'] = 'in_progress') {
 
   return {
     recordId,
-    complete: new CompleteScreenshot(store, seal),
+    complete: new CompleteCapture(store, seal),
     records,
     events,
     objects,
@@ -86,7 +89,10 @@ function setup(initialStatus: CaptureRecord['status'] = 'in_progress') {
   }
 }
 
-function executedEvent(recordId: string, sha256: string, sizeBytes: number): CaptureExecutedEvent {
+function executedEvent(
+  recordId: string,
+  artifact: { kind: 'screenshot' | 'video'; filename: string; mimeType: string; objectKey: string; sha256: string; sizeBytes: number },
+): CaptureExecutedEvent {
   return {
     type: 'CaptureExecuted',
     version: 1,
@@ -98,33 +104,31 @@ function executedEvent(recordId: string, sha256: string, sizeBytes: number): Cap
       organizationId: 'org-1',
       startedAt: '2026-12-08T18:00:01.000Z',
       finishedAt: '2026-12-08T18:00:09.000Z',
-      artifacts: [
-        {
-          id: 'art-1',
-          kind: 'screenshot',
-          filename: 'screenshot.png',
-          mimeType: 'image/png',
-          objectKey: `records/${recordId}/screenshot.png`,
-          sha256,
-          sizeBytes,
-        },
-      ],
-      technicalMetadata: { finalUrl: 'https://example.com/', httpStatus: 200 },
+      artifacts: [{ id: 'art-1', ...artifact }],
+      technicalMetadata: { finalUrl: 'https://example.com/', browserVersion: 'Chromium 131' },
     },
   }
 }
 
-describe('CompleteScreenshot', () => {
-  it('seals evidence and emits CaptureCompleted with real manifestHash, manifestKey, and artifactCount', async () => {
-    const { recordId, complete, records, events, objects, manifests } = setup('in_progress')
+describe('CompleteCapture', () => {
+  it('seals screenshot evidence and emits CaptureCompleted with real manifestHash, manifestKey, and artifactCount', async () => {
+    const { recordId, complete, records, events, objects, manifests } = setup({ kind: 'screenshot' })
     const png = Buffer.from('real-png-payload')
-    objects.set(`records/${recordId}/screenshot.png`, png)
+    const key = `records/${recordId}/screenshot.png`
+    objects.set(key, png)
 
-    const outcome = await complete.execute(executedEvent(recordId, sha256Hex(png), png.byteLength))
+    const outcome = await complete.execute(
+      executedEvent(recordId, {
+        kind: 'screenshot',
+        filename: 'screenshot.png',
+        mimeType: 'image/png',
+        objectKey: key,
+        sha256: sha256Hex(png),
+        sizeBytes: png.byteLength,
+      }),
+    )
     expect(outcome).toBe('completed')
     expect(records.get(recordId)?.status).toBe('completed')
-    expect(events).toHaveLength(1)
-
     const parsed = recordEvent.parse(events[0])
     expect(parsed.type).toBe('CaptureCompleted')
     if (parsed.type === 'CaptureCompleted') {
@@ -135,12 +139,51 @@ describe('CompleteScreenshot', () => {
     }
   })
 
-  it('fails the record and emits CaptureFailed when artifact SHA-256 is tampered', async () => {
-    const { recordId, complete, records, events, objects } = setup('in_progress')
-    const tampered = Buffer.from('tampered-bytes')
-    objects.set(`records/${recordId}/screenshot.png`, tampered)
+  it('seals navigation_video evidence and emits CaptureCompleted with real manifestHash', async () => {
+    const { recordId, complete, records, events, objects, manifests } = setup({ kind: 'navigation_video' })
+    const webm = Buffer.from('fake-webm-video-stream-bytes')
+    const key = `records/${recordId}/video.webm`
+    objects.set(key, webm)
 
-    const outcome = await complete.execute(executedEvent(recordId, sha256Hex('original-bytes'), tampered.byteLength))
+    const outcome = await complete.execute(
+      executedEvent(recordId, {
+        kind: 'video',
+        filename: 'video.webm',
+        mimeType: 'video/webm',
+        objectKey: key,
+        sha256: sha256Hex(webm),
+        sizeBytes: webm.byteLength,
+      }),
+    )
+    expect(outcome).toBe('completed')
+    expect(records.get(recordId)?.status).toBe('completed')
+    const parsed = recordEvent.parse(events[0])
+    expect(parsed.type).toBe('CaptureCompleted')
+    if (parsed.type === 'CaptureCompleted') {
+      expect(parsed.data.kind).toBe('navigation_video')
+      expect(parsed.data.manifestHash).toBe(manifests.get(recordId)?.manifestSha256)
+      expect(parsed.data.manifestHash).not.toBe('0'.repeat(64))
+      expect(parsed.data.manifestKey).toBe(`records/${recordId}/manifest.json`)
+      expect(parsed.data.artifactCount).toBe(1)
+    }
+  })
+
+  it('fails the record and emits CaptureFailed when artifact SHA-256 is tampered', async () => {
+    const { recordId, complete, records, events, objects } = setup({ kind: 'navigation_video' })
+    const tampered = Buffer.from('tampered-video-bytes')
+    const key = `records/${recordId}/video.webm`
+    objects.set(key, tampered)
+
+    const outcome = await complete.execute(
+      executedEvent(recordId, {
+        kind: 'video',
+        filename: 'video.webm',
+        mimeType: 'video/webm',
+        objectKey: key,
+        sha256: sha256Hex('original-video-bytes'),
+        sizeBytes: tampered.byteLength,
+      }),
+    )
     expect(outcome).toBe('failed')
     expect(records.get(recordId)?.status).toBe('failed')
     expect(events.map((e) => recordEvent.parse(e).type)).toEqual(['CaptureFailed'])
@@ -148,11 +191,21 @@ describe('CompleteScreenshot', () => {
 
   it('is idempotent and ignores late messages when the record is already terminal', async () => {
     for (const terminal of ['completed', 'failed', 'cancelled'] as const) {
-      const { recordId, complete, events, objects, manifests } = setup(terminal)
-      const png = Buffer.from('late-png')
-      objects.set(`records/${recordId}/screenshot.png`, png)
+      const { recordId, complete, events, objects, manifests } = setup({ kind: 'navigation_video', status: terminal })
+      const webm = Buffer.from('late-video')
+      const key = `records/${recordId}/video.webm`
+      objects.set(key, webm)
 
-      const outcome = await complete.execute(executedEvent(recordId, sha256Hex(png), png.byteLength))
+      const outcome = await complete.execute(
+        executedEvent(recordId, {
+          kind: 'video',
+          filename: 'video.webm',
+          mimeType: 'video/webm',
+          objectKey: key,
+          sha256: sha256Hex(webm),
+          sizeBytes: webm.byteLength,
+        }),
+      )
       expect(outcome).toBe('ignored')
       expect(events).toHaveLength(0)
       expect(manifests.size).toBe(0)

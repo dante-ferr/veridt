@@ -4,21 +4,21 @@ import { finishRecord } from './finish-record'
 import type { CaptureStore } from './ports'
 import type { SealEvidence } from './seal-evidence'
 
-export type CompleteScreenshotOutcome = 'completed' | 'failed' | 'ignored' | 'missing'
+export type CompleteCaptureOutcome = 'completed' | 'failed' | 'ignored' | 'missing'
 
-export class CompleteScreenshot {
+export class CompleteCapture {
   constructor(
     private readonly store: CaptureStore,
     private readonly sealEvidence: SealEvidence,
   ) {}
 
-  async execute(event: CaptureExecutedEvent): Promise<CompleteScreenshotOutcome> {
+  async execute(event: CaptureExecutedEvent): Promise<CompleteCaptureOutcome> {
     const { data } = event
     const record = await this.store.find(data.recordId)
     if (!record) return 'missing'
 
-    // Idempotent guard: only in_progress screenshot records can be sealed and completed.
-    if (record.kind !== 'screenshot' || record.status !== 'in_progress') {
+    // Idempotent guard: only in_progress records can be sealed and completed.
+    if (record.status !== 'in_progress') {
       return 'ignored'
     }
 

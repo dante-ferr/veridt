@@ -5,7 +5,7 @@ import { ManifestKeysController } from './api/manifest-keys.controller'
 import { RequestAccess } from './api/request-access'
 import { BeginScreenshot } from './application/begin-screenshot'
 import { CancelRecord } from './application/cancel-record'
-import { CompleteScreenshot } from './application/complete-screenshot'
+import { CompleteCapture } from './application/complete-capture'
 import { ConcludeRecord } from './application/conclude-record'
 import { CreditReservationPort } from './application/credit-reservation'
 import { EvidenceRepository } from './application/evidence-repository'
@@ -101,8 +101,8 @@ const finishing = [ConcludeRecord, CancelRecord].map((UseCase) => ({
     { provide: GetCapture, useFactory: (store: CaptureStore) => new GetCapture(store), inject: [CaptureStore] },
     { provide: BeginScreenshot, useFactory: (store: CaptureStore) => new BeginScreenshot(store), inject: [CaptureStore] },
     {
-      provide: CompleteScreenshot,
-      useFactory: (store: CaptureStore, seal: SealEvidence) => new CompleteScreenshot(store, seal),
+      provide: CompleteCapture,
+      useFactory: (store: CaptureStore, seal: SealEvidence) => new CompleteCapture(store, seal),
       inject: [CaptureStore, SealEvidence],
     },
     {
