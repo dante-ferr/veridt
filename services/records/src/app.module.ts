@@ -4,7 +4,7 @@ import { HealthController } from './api/health.controller'
 import { RequestAccess } from './api/request-access'
 import { MembershipPort } from './application/membership'
 import { Config } from './infrastructure/config'
-import { FakeMembership } from './infrastructure/fake-membership'
+import { HttpMembership } from './infrastructure/http-membership'
 
 @Module({
   controllers: [HealthController, RecordsController],
@@ -12,7 +12,7 @@ import { FakeMembership } from './infrastructure/fake-membership'
     { provide: Config, useFactory: () => Config.read() },
     {
       provide: MembershipPort,
-      useFactory: (config: Config) => new FakeMembership(config.fakeOrganizationId, config.fakeOrganizationRole),
+      useFactory: (config: Config) => new HttpMembership(config.identityUrl, config.identityServiceToken),
       inject: [Config],
     },
     RequestAccess,

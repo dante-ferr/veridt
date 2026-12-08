@@ -5,8 +5,8 @@ import { RequestAccess } from './api/request-access'
 import { CreditReservationPort } from './application/credit-reservation'
 import { MembershipPort } from './application/membership'
 import { Config } from './infrastructure/config'
+import { HttpMembership } from './infrastructure/http-membership'
 import { HttpCreditReservation } from './infrastructure/http-credit-reservation'
-import { FakeMembership } from './infrastructure/fake-membership'
 
 @Module({
   controllers: [HealthController, CapturesController],
@@ -14,7 +14,7 @@ import { FakeMembership } from './infrastructure/fake-membership'
     { provide: Config, useFactory: () => Config.read() },
     {
       provide: MembershipPort,
-      useFactory: (config: Config) => new FakeMembership(config.fakeOrganizationId, config.fakeOrganizationRole),
+      useFactory: (config: Config) => new HttpMembership(config.identityUrl, config.identityServiceToken),
       inject: [Config],
     },
     {
