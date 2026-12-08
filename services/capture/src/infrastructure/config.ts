@@ -16,6 +16,10 @@ export class Config {
     readonly s3SecretKey: string,
     readonly manifestSigningPem: string,
     readonly manifestSigningKeyId: string,
+    readonly queuedTtlMs: number,
+    readonly screenshotInProgressTtlMs: number,
+    readonly videoInProgressTtlMs: number,
+    readonly expiryIntervalMs: number,
   ) {}
 
   static read(): Config {
@@ -36,6 +40,10 @@ export class Config {
       required('S3_SECRET_KEY'),
       pem('MANIFEST_SIGNING_PRIVATE_KEY_PEM_B64'),
       process.env.MANIFEST_SIGNING_KEY_ID ?? 'capture-manifest-ed25519',
+      positiveInt('CAPTURE_QUEUED_TTL_MS', 5 * 60_000),
+      positiveInt('CAPTURE_SCREENSHOT_IN_PROGRESS_TTL_MS', 10 * 60_000),
+      positiveInt('CAPTURE_VIDEO_IN_PROGRESS_TTL_MS', 60 * 60_000),
+      positiveInt('CAPTURE_EXPIRY_INTERVAL_MS', 30_000),
     )
   }
 }
@@ -56,4 +64,11 @@ function pem(name: string): string {
     process.exit(1)
   }
   return value
+}
+
+function positiveInt(name: string, fallback: number): number {
+  const raw = process.env[name]
+  if (!raw) return fallback
+  const parsed = Number(raw)
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback
 }

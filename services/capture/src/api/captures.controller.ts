@@ -1,8 +1,10 @@
 import { Body, Controller, Get, Headers, HttpCode, Param, Post } from '@nestjs/common'
 import { z } from 'zod'
-import { CancelRecord } from '../application/cancel-record'
+import { CancelRecord, type CancelResult } from '../application/cancel-record'
 import { ConcludeRecord } from '../application/conclude-record'
 import type { FinishResult } from '../application/finish-record'
+import { GetCapture } from '../application/get-capture'
+import { StartScreenshot } from '../application/start-screenshot'
 import { StartVideo, type StartResult } from '../application/start-video'
 import { Config } from '../infrastructure/config'
 import { httpError, notImplemented } from './errors'
@@ -27,6 +29,8 @@ export class CapturesController {
   constructor(
     private readonly access: RequestAccess,
     private readonly startVideo: StartVideo,
+    private readonly startScreenshot: StartScreenshot,
+    private readonly getCapture: GetCapture,
     private readonly concludeRecord: ConcludeRecord,
     private readonly cancelRecord: CancelRecord,
     private readonly config: Config,
@@ -41,9 +45,11 @@ export class CapturesController {
     const { accessToken, ...context } = await this.access.from(authorization, organizationId)
     const input = newRecord.safeParse(body)
     if (!input.success) throw httpError(400, 'invalid_request', 'Check the title and the address.')
-    if (input.data.kind !== 'navigation_video') return notImplemented()
-    const { title, url } = input.data
-    const result = await this.startVideo.execute({ context, accessToken, title, url })
+    const { kind, title, url } = input.data
+    const result =
+      kind === 'screenshot'
+        ? await this.startScreenshot.execute({ context, accessToken, title, url })
+        : await this.startVideo.execute({ context, accessToken, title, url })
     if ('refused' in result) {
       const [status, message] = refusals[result.refused]
       throw httpError(status, result.refused, message)
@@ -52,9 +58,23 @@ export class CapturesController {
   }
 
   @Get(':id')
-  async show(@Headers('authorization') authorization?: string, @Headers('x-org-id') organizationId?: string) {
-    await this.access.from(authorization, organizationId)
-    return notImplemented()
+  async show(
+    @Param('id') id: string,
+    @Headers('authorization') authorization?: string,
+    @Headers('x-org-id') organizationId?: string,
+  ) {
+    const context = await this.access.from(authorization, organizationId)
+    const record = await this.getCapture.execute(context, id)
+    if (!record) throw httpError(404, 'not_found', 'Record not found.')
+    return {
+      id: record.id,
+      title: record.title,
+      url: record.url,
+      kind: record.kind,
+      status: record.status,
+      startedAt: record.startedAt.toISOString(),
+      finishedAt: record.finishedAt ? record.finishedAt.toISOString() : null,
+    }
   }
 
   @Post(':id/conclude')
@@ -77,11 +97,16 @@ export class CapturesController {
     @Headers('x-org-id') organizationId?: string,
   ) {
     const context = await this.access.from(authorization, organizationId)
-    ensureFinished(await this.cancelRecord.execute(context, id))
+    ensureCancelled(await this.cancelRecord.execute(context, id))
   }
 }
 
 function ensureFinished(result: FinishResult | 'not_found'): void {
   if (result === 'not_found') throw httpError(404, 'not_found', 'Record not found.')
   if (result === 'not_in_progress') throw httpError(409, 'not_in_progress', 'This record is no longer in progress.')
+}
+
+function ensureCancelled(result: CancelResult): void {
+  if (result === 'forbidden') throw httpError(403, 'forbidden', 'You cannot cancel records for this organization.')
+  ensureFinished(result)
 }

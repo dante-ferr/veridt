@@ -66,17 +66,32 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" } # insufficient_balance
-        "501": { $ref: "#/components/responses/Error" } # screenshot is not available yet
         "503": { $ref: "#/components/responses/Error" } # no_browser or unavailable
   /captures/{id}:
     get:
-      summary: Not available yet
+      summary: Show the current status of a capture record
       parameters:
         - $ref: "#/components/parameters/Id"
         - $ref: "#/components/parameters/Organization"
       responses:
+        "200":
+          description: Capture record
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, title, url, kind, status, startedAt, finishedAt]
+                properties:
+                  id: { type: string, format: uuid }
+                  title: { type: string }
+                  url: { type: string, format: uri }
+                  kind: { type: string, enum: [screenshot, navigation_video] }
+                  status: { type: string, enum: [queued, in_progress, completed, failed, cancelled] }
+                  startedAt: { type: string, format: date-time }
+                  finishedAt: { type: string, format: date-time, nullable: true }
         "401": { $ref: "#/components/responses/Error" }
-        "501": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /captures/{id}/conclude:
     post:
       summary: Conclude a record in progress (development only while there is no evidence)

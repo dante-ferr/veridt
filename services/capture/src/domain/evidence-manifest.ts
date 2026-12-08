@@ -32,6 +32,7 @@ export type TechnicalMetadata = {
   httpHeaders?: Record<string, string>
   finalUrl?: string | null
   browserVersion?: string | null
+  viewport?: { width: number; height: number } | null
   htmlArtifactKey?: string | null
   htmlSha256?: string | null
 }

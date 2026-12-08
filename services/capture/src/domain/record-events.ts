@@ -16,7 +16,18 @@ export function recordCreatedEvent(record: CaptureRecord): RecordEvent {
   }
 }
 
-export function recordFinishedEvent(record: CaptureRecord, status: FinalStatus, at: Date): RecordEvent {
+export type CompletedEvidenceSummary = {
+  manifestHash: string
+  manifestKey?: string
+  artifactCount?: number
+}
+
+export function recordFinishedEvent(
+  record: CaptureRecord,
+  status: FinalStatus,
+  at: Date,
+  evidence?: CompletedEvidenceSummary,
+): RecordEvent {
   const data = { ...owner(record), finishedAt: at.toISOString() }
   if (status === 'failed') return { type: 'CaptureFailed', ...envelope(at), data }
   if (status === 'cancelled') return { type: 'CaptureCancelled', ...envelope(at), data }
@@ -24,7 +35,15 @@ export function recordFinishedEvent(record: CaptureRecord, status: FinalStatus, 
   return {
     type: 'CaptureCompleted',
     ...envelope(at),
-    data: { ...data, title, url, kind, manifestHash: missingEvidenceHash },
+    data: {
+      ...data,
+      title,
+      url,
+      kind,
+      manifestHash: evidence?.manifestHash ?? missingEvidenceHash,
+      ...(evidence?.manifestKey ? { manifestKey: evidence.manifestKey } : {}),
+      ...(evidence?.artifactCount !== undefined ? { artifactCount: evidence.artifactCount } : {}),
+    },
   }
 }
 

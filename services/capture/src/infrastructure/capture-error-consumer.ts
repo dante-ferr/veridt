@@ -9,15 +9,12 @@ const exchange = 'veridt.events'
 const queue = 'capture.errored'
 const deadLetter = 'capture.errored.dlq'
 const maxAttempts = 5
-// Longer than the worker's session limit.
-const staleAfterMs = 20 * 60_000
 
 @Injectable()
 export class CaptureErrorConsumer implements OnModuleInit, OnModuleDestroy {
   private connection: ChannelModel | null = null
   private stopped = false
   consuming = false
-  private expiry: NodeJS.Timeout | null = null
 
   constructor(
     private readonly records: FailRecord,
@@ -25,17 +22,11 @@ export class CaptureErrorConsumer implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit(): void {
-    this.expiry = setInterval(() => {
-      this.records
-        .expire(new Date(Date.now() - staleAfterMs))
-        .catch((error: unknown) => log('expiry_failed', { type: errorName(error) }))
-    }, 60_000)
     this.loop().catch((error: unknown) => log('consumer_stopped', { type: errorName(error) }))
   }
 
   async onModuleDestroy(): Promise<void> {
     this.stopped = true
-    if (this.expiry) clearInterval(this.expiry)
     await this.connection?.close().catch(() => undefined)
   }
 

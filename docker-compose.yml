@@ -35,7 +35,7 @@ services:
       interval: 3s
       timeout: 5s
       retries: 30
-    networks: [default, video]
+    networks: [default, video, screenshot]
 
   mailpit:
     restart: unless-stopped
@@ -62,7 +62,7 @@ services:
       interval: 3s
       timeout: 5s
       retries: 30
-    networks: [default, video]
+    networks: [default, video, screenshot]
 
   minio-init:
     restart: "no"
@@ -196,6 +196,10 @@ services:
       S3_ACCESS_KEY: ${MINIO_CAPTURE_USER:-capture_api}
       S3_SECRET_KEY: ${MINIO_CAPTURE_PASSWORD:-capture_api_local}
       MANIFEST_SIGNING_KEY_ID: ${MANIFEST_SIGNING_KEY_ID:-capture-manifest-ed25519}
+      CAPTURE_QUEUED_TTL_MS: ${CAPTURE_QUEUED_TTL_MS:-300000}
+      CAPTURE_SCREENSHOT_IN_PROGRESS_TTL_MS: ${CAPTURE_SCREENSHOT_IN_PROGRESS_TTL_MS:-600000}
+      CAPTURE_VIDEO_IN_PROGRESS_TTL_MS: ${CAPTURE_VIDEO_IN_PROGRESS_TTL_MS:-3600000}
+      CAPTURE_EXPIRY_INTERVAL_MS: ${CAPTURE_EXPIRY_INTERVAL_MS:-30000}
       TZ: America/Sao_Paulo
     volumes:
       - capture-secrets:/var/lib/veridt
@@ -274,6 +278,35 @@ services:
       timeout: 5s
       retries: 40
 
+  capture-screenshot-worker:
+    build:
+      context: .
+      dockerfile: services/capture-screenshot-worker/Dockerfile
+    environment:
+      RABBIT_URL: amqp://veridt:${RABBITMQ_PASSWORD:-veridt_local}@rabbitmq:5672
+      S3_ENDPOINT: http://minio:9000
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${EVIDENCE_BUCKET:-veridt-evidence}
+      S3_ACCESS_KEY: ${MINIO_WORKER_USER:-capture_worker}
+      S3_SECRET_KEY: ${MINIO_WORKER_PASSWORD:-capture_worker_local}
+      PAGE_TIMEOUT_MS: ${SCREENSHOT_PAGE_TIMEOUT_MS:-45000}
+      TZ: America/Sao_Paulo
+    deploy:
+      replicas: ${SCREENSHOT_WORKERS:-1}
+    restart: unless-stopped
+    tmpfs:
+      - /tmp
+    shm_size: 512mb
+    # Isolated network: reaches only RabbitMQ and MinIO (ADR-001 item 13).
+    networks: [screenshot]
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+
   gateway:
     restart: unless-stopped
     build:
@@ -340,3 +373,4 @@ volumes:
 
 networks:
   video:
+  screenshot:

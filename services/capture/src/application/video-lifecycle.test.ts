@@ -16,11 +16,13 @@ function setup(outcome: ReservationOutcome = 'reserved') {
   const store: CaptureStore = {
     create: async (record, event) => void (records.set(record.id, record), events.push(event)),
     find: async (id) => records.get(id) ?? null,
+    beginScreenshot: async () => false,
     finish: async (id, status, finishedAt, event) => {
       records.set(id, { ...records.get(id)!, status, finishedAt })
       events.push(event)
       return true
     },
+    staleBefore: async () => [],
     videosStartedBefore: async () => [],
   }
   const browsers: VideoBrowsers = {
