@@ -10,6 +10,7 @@ import { SmtpMailer } from './smtp-mailer'
 const exchange = 'veridt.events'
 const queue = 'notification.email'
 const deadLetter = 'notification.email.dlq'
+const emailEventTypes = emailEvent.options.map((option) => option.shape.type.value)
 
 @Injectable()
 export class EventConsumer implements OnModuleDestroy {
@@ -60,8 +61,7 @@ export class EventConsumer implements OnModuleDestroy {
             deadLetterExchange: '',
             deadLetterRoutingKey: deadLetter,
           })
-          await channel.bindQueue(queue, exchange, 'EmailConfirmationRequested')
-          await channel.bindQueue(queue, exchange, 'PasswordResetRequested')
+          for (const type of emailEventTypes) await channel.bindQueue(queue, exchange, type)
           await channel.prefetch(5)
           await channel.consume(queue, (message) => {
             if (!message) return
