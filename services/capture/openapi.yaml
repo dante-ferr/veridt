@@ -10,6 +10,31 @@ servers:
 security:
   - bearer: []
 paths:
+  /keys/manifest:
+    get:
+      summary: Public Ed25519 verification keys for evidence manifests (JWKS)
+      security: []
+      responses:
+        "200":
+          description: Public JWK Set
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [keys]
+                properties:
+                  keys:
+                    type: array
+                    items:
+                      type: object
+                      required: [kty, crv, x, kid, use, alg]
+                      properties:
+                        kty: { type: string, enum: [OKP] }
+                        crv: { type: string, enum: [Ed25519] }
+                        x: { type: string }
+                        kid: { type: string }
+                        use: { type: string, enum: [sig] }
+                        alg: { type: string, enum: [EdDSA] }
   /captures:
     post:
       summary: Start a record

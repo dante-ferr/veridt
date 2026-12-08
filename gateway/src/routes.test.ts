@@ -10,6 +10,7 @@ describe('routes', () => {
     expect(classifyRoute('POST', '/v1/password-recoveries')).toBe('public')
     expect(classifyRoute('POST', '/v1/password-resets')).toBe('public')
     expect(classifyRoute('GET', '/v1/keys/jwks')).toBe('public')
+    expect(classifyRoute('GET', '/v1/keys/manifest')).toBe('public')
   })
 
   it('keeps logout public so an expired access token can still sign out', () => {
@@ -32,6 +33,8 @@ describe('routes', () => {
     expect(upstreamFor('/v1/credits/balance')).toBe('payments')
     expect(upstreamFor('/v1/credit-orders')).toBe('payments')
     expect(upstreamFor('/v1/sessions')).toBe('identity')
+    expect(upstreamFor('/v1/keys/jwks')).toBe('identity')
+    expect(upstreamFor('/v1/keys/manifest')).toBe('capture')
     expect(upstreamFor('/v1/me')).toBe('identity')
   })
 

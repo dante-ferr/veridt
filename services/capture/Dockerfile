@@ -21,7 +21,8 @@ RUN npm run build -w packages/events \
   && npm run build -w packages/auth \
   && npm exec -w services/capture -- prisma generate \
   && npm run build -w services/capture
-RUN chmod +x /app/services/capture/docker-entrypoint.sh
+RUN sed -i 's/\r$//' /app/services/capture/docker-entrypoint.sh \
+  && chmod +x /app/services/capture/docker-entrypoint.sh
 ENV NODE_ENV=production
 EXPOSE 3000
 ENTRYPOINT ["/app/services/capture/docker-entrypoint.sh"]

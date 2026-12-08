@@ -45,6 +45,46 @@ services:
     environment:
       TZ: America/Sao_Paulo
 
+  minio:
+    restart: unless-stopped
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    command: server /data --console-address ":9001"
+    ports:
+      - "127.0.0.1:9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-veridt_minio_root}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-veridt_minio_local}
+      TZ: America/Sao_Paulo
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+    networks: [default, video]
+
+  minio-init:
+    restart: "no"
+    image: pgsty/mc:RELEASE.2026-12-07T07-00-00Z
+    entrypoint: ["/bin/sh", "-c", "tr -d '\\r' < /init/init-minio.sh | /bin/sh"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-veridt_minio_root}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-veridt_minio_local}
+      MINIO_CAPTURE_USER: ${MINIO_CAPTURE_USER:-capture_api}
+      MINIO_CAPTURE_PASSWORD: ${MINIO_CAPTURE_PASSWORD:-capture_api_local}
+      MINIO_WORKER_USER: ${MINIO_WORKER_USER:-capture_worker}
+      MINIO_WORKER_PASSWORD: ${MINIO_WORKER_PASSWORD:-capture_worker_local}
+      EVIDENCE_BUCKET: ${EVIDENCE_BUCKET:-veridt-evidence}
+      EVIDENCE_RETENTION_DAYS: ${EVIDENCE_RETENTION_DAYS:-1825}
+      TZ: America/Sao_Paulo
+    volumes:
+      - ./infra/minio/init-minio.sh:/init/init-minio.sh:ro
+    depends_on:
+      minio:
+        condition: service_healthy
+    networks: [default]
+
   identity:
     restart: unless-stopped
     build:
@@ -150,7 +190,15 @@ services:
       IDENTITY_SERVICE_TOKEN: ${IDENTITY_SERVICE_TOKEN:-identity_service_local}
       PAYMENTS_URL: http://payments:3000
       PAYMENTS_SERVICE_TOKEN: ${PAYMENTS_SERVICE_TOKEN:-payments_service_local}
+      S3_ENDPOINT: http://minio:9000
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${EVIDENCE_BUCKET:-veridt-evidence}
+      S3_ACCESS_KEY: ${MINIO_CAPTURE_USER:-capture_api}
+      S3_SECRET_KEY: ${MINIO_CAPTURE_PASSWORD:-capture_api_local}
+      MANIFEST_SIGNING_KEY_ID: ${MANIFEST_SIGNING_KEY_ID:-capture-manifest-ed25519}
       TZ: America/Sao_Paulo
+    volumes:
+      - capture-secrets:/var/lib/veridt
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -158,6 +206,10 @@ services:
         condition: service_healthy
       identity:
         condition: service_healthy
+      minio:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 3s
@@ -283,6 +335,8 @@ services:
 volumes:
   postgres-data:
   identity-secrets:
+  capture-secrets:
+  minio-data:
 
 networks:
   video:

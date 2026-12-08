@@ -19,9 +19,44 @@ model CaptureRecord {
   startedAt      DateTime  @map("started_at")
   finishedAt     DateTime? @map("finished_at")
 
+  artifacts EvidenceArtifact[]
+  manifest  EvidenceManifest?
+
   @@index([authorId, startedAt])
   @@index([organizationId, startedAt])
   @@map("records")
+}
+
+model EvidenceArtifact {
+  id        String   @id
+  recordId  String   @map("record_id")
+  kind      String
+  filename  String
+  mimeType  String   @map("mime_type")
+  objectKey String   @unique @map("object_key")
+  sha256    String
+  sizeBytes BigInt   @map("size_bytes")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  record CaptureRecord @relation(fields: [recordId], references: [id], onDelete: Restrict)
+
+  @@index([recordId])
+  @@map("evidence_artifacts")
+}
+
+model EvidenceManifest {
+  recordId       String   @id @map("record_id")
+  version        Int
+  objectKey      String   @unique @map("object_key")
+  manifestSha256 String   @map("manifest_sha256")
+  signature      String
+  keyId          String   @map("key_id")
+  signedAt       DateTime @map("signed_at")
+  artifactCount  Int      @map("artifact_count")
+
+  record CaptureRecord @relation(fields: [recordId], references: [id], onDelete: Restrict)
+
+  @@map("evidence_manifests")
 }
 
 model Outbox {

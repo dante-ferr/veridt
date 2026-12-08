@@ -8,6 +8,7 @@ const routes: Record<string, RouteClass> = {
   'POST /v1/password-recoveries': 'public',
   'POST /v1/password-resets': 'public',
   'GET /v1/keys/jwks': 'public',
+  'GET /v1/keys/manifest': 'public',
   'GET /v1/health': 'public',
   'GET /v1/credit-packages': 'protected',
   'GET /v1/credits/balance': 'protected',
@@ -48,6 +49,7 @@ export type Upstream = 'identity' | 'payments' | 'capture' | 'records'
 
 export function upstreamFor(path: string): Upstream {
   const clean = path.split('?')[0] ?? path
+  if (clean === '/v1/keys/manifest') return 'capture'
   if (
     clean.startsWith('/v1/credit-packages') ||
     clean.startsWith('/v1/credit-orders') ||
