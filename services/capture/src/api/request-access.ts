@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { remoteJwks, verifyAccessToken } from '@veridt/auth'
-import { MembershipPort } from '../application/membership'
+import { MembershipPort, MembershipUnavailable } from '../application/membership'
 import { resolveContext, type RequestContext } from '../application/request-context'
 import { Config } from '../infrastructure/config'
 import { httpError } from './errors'
@@ -25,8 +25,13 @@ export class RequestAccess {
       accountId: access.sub,
       organizationId,
       accessToken: token,
+    }).catch((error: unknown) => {
+      if (error instanceof MembershipUnavailable) {
+        throw httpError(503, 'unavailable', 'Organization membership could not be checked. Try again shortly.')
+      }
+      throw error
     })
-    if (!context) throw httpError(403, 'forbidden', 'You cannot act for this organization.')
+    if (!context) throw httpError(403, 'not_member', 'You cannot act for this organization.')
     return { ...context, accessToken: token }
   }
 }

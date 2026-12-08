@@ -1,11 +1,14 @@
 import 'reflect-metadata'
+import { RequestMethod } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import { AppModule } from './app.module'
 import { HttpErrorFilter } from './api/http'
 
 async function main(): Promise<void> {
   const app = await NestFactory.create(AppModule, { logger: ['error'] })
-  app.setGlobalPrefix('v1')
+  app.setGlobalPrefix('v1', {
+    exclude: [{ path: 'internal/v1/organizations/:organizationId/members/:accountId', method: RequestMethod.GET }],
+  })
   app.useGlobalFilters(new HttpErrorFilter())
   app.enableShutdownHooks()
   await app.listen(3000, '0.0.0.0')

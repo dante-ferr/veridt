@@ -2,11 +2,16 @@ import { Injectable, type OnModuleInit } from '@nestjs/common'
 import type { Prisma } from '../../generated/client'
 import { CreditStore, type StoredOrder } from '../application/credit-store'
 import { seedPackages, type Billing, type PackageOffer } from '../domain/catalog'
+import type { OwnerType, WalletOwner } from '../domain/reservation'
 import { PrismaService } from './prisma.service'
+import { PrismaTransaction } from './prisma-transaction'
 
 @Injectable()
 export class PrismaCreditStore extends CreditStore implements OnModuleInit {
-  constructor(private readonly prisma: PrismaService) {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly transaction: PrismaTransaction,
+  ) {
     super()
   }
 
@@ -37,46 +42,39 @@ export class PrismaCreditStore extends CreditStore implements OnModuleInit {
   }
 
   async saveOrder(order: StoredOrder): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
-      await tx.creditOrder.create({
-        data: {
-          id: order.id,
-          accountId: order.accountId,
-          packageId: order.packageId,
-          packageName: order.packageName,
-          creditCount: order.creditCount,
-          pricePerCreditCents: order.pricePerCreditCents,
-          totalCents: order.totalCents,
-          state: order.state,
-          billing: order.billing as unknown as Prisma.InputJsonValue,
-          createdAt: order.createdAt,
-        },
-      })
-      await tx.balanceCache.upsert({
-        where: { accountId: order.accountId },
-        create: { accountId: order.accountId, available: order.creditCount },
-        update: { available: { increment: order.creditCount } },
-      })
+    await this.transaction.client.creditOrder.create({
+      data: {
+        id: order.id,
+        ownerType: order.ownerType,
+        ownerId: order.ownerId,
+        buyerId: order.buyerId,
+        buyerName: order.buyerName,
+        packageId: order.packageId,
+        packageName: order.packageName,
+        creditCount: order.creditCount,
+        pricePerCreditCents: order.pricePerCreditCents,
+        totalCents: order.totalCents,
+        state: order.state,
+        billing: order.billing as unknown as Prisma.InputJsonValue,
+        createdAt: order.createdAt,
+      },
     })
   }
 
-  async listOrders(accountId: string): Promise<StoredOrder[]> {
+  async listOrders(owner: WalletOwner): Promise<StoredOrder[]> {
     const rows = await this.prisma.creditOrder.findMany({
-      where: { accountId },
+      where: { ownerType: owner.ownerType, ownerId: owner.ownerId },
       orderBy: { createdAt: 'desc' },
       take: 20,
     })
     return rows.map(toOrder)
   }
 
-  async findOrder(accountId: string, id: string): Promise<StoredOrder | null> {
-    const row = await this.prisma.creditOrder.findFirst({ where: { id, accountId } })
+  async findOrder(input: WalletOwner & { id: string }): Promise<StoredOrder | null> {
+    const row = await this.prisma.creditOrder.findFirst({
+      where: { id: input.id, ownerType: input.ownerType, ownerId: input.ownerId },
+    })
     return row ? toOrder(row) : null
-  }
-
-  async getBalance(accountId: string): Promise<number> {
-    const row = await this.prisma.balanceCache.findUnique({ where: { accountId } })
-    return row?.available ?? 0
   }
 }
 
@@ -102,7 +100,10 @@ function toOffer(row: {
 
 function toOrder(row: {
   id: string
-  accountId: string
+  ownerType: string
+  ownerId: string
+  buyerId: string
+  buyerName: string | null
   packageId: string
   packageName: string
   creditCount: number
@@ -114,7 +115,10 @@ function toOrder(row: {
 }): StoredOrder {
   return {
     id: row.id,
-    accountId: row.accountId,
+    ownerType: row.ownerType as OwnerType,
+    ownerId: row.ownerId,
+    buyerId: row.buyerId,
+    buyerName: row.buyerName,
     packageId: row.packageId,
     packageName: row.packageName,
     creditCount: row.creditCount,

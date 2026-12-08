@@ -5,8 +5,8 @@ This file is the project plan. Agents and developers follow it until the develop
 ## Current state
 
 - REQ 01–05 are implemented: backend plus screens in `web/` (Vite, React, TypeScript, Tailwind, shadcn/ui).
-- Scope was expanded on 2026-12-03 ([final work plan](docs/src/plano/index.md)). `services/records` consumes record events and serves list and details (REQ 12, 13); `services/notification` sends the completion e-mail (REQ 10, 11); Prometheus and Alertmanager watch the stack (`infra/monitoring/`). `services/capture-video-worker` streams a live browser (no recording); `services/capture` starts, concludes, cancels and fails video records (concluding has no evidence and is development only), and answers 501 for screenshots; see [plano/base.md](docs/src/plano/base.md) for the shared base and the temporary fakes.
-- Work is split into three fronts ([divisao.md](docs/src/plano/divisao.md)). Before implementing any new requirement, read [plano/decisoes.md](docs/src/plano/decisoes.md): record model, `X-Org-Id`, membership lookup, credit reservation, routes, events, video protocol, organization rules, and known limitations. Of these, only the video lifecycle, record list, details and completion e-mail are implemented so far.
+- Scope was expanded on 2026-12-03 ([final work plan](docs/src/plano/index.md)). `services/records` consumes record events and serves list and details (REQ 12, 13); `services/notification` sends the completion e-mail (REQ 10, 11); Prometheus and Alertmanager watch the stack (`infra/monitoring/`). `services/capture-video-worker` streams a live browser (no recording); `services/capture` starts, concludes, cancels and fails video records (concluding has no evidence and is development only), and answers 501 for screenshots; see [plano/base.md](docs/src/plano/base.md) for the shared base.
+- Work is split into three fronts ([divisao.md](docs/src/plano/divisao.md)). Before implementing any new requirement, read [plano/decisoes.md](docs/src/plano/decisoes.md): record model, `X-Org-Id`, membership lookup, credit reservation, routes, events, video protocol, organization rules, and known limitations. Front C (organizations, memberships, invites, credit ledger and reservation) is implemented; its known limitations are in [decisoes.md](docs/src/decisoes.md), item 25, and what fronts A and B must do is in [avisos-frente-c.md](docs/src/plano/avisos-frente-c.md). Of fronts A and B, only the video lifecycle, record list, details and completion e-mail are implemented so far.
 - Organization closure is out of this delivery.
 
 ## Scope
@@ -60,7 +60,7 @@ Reuse it, carefully, to save context: `/home/dante/Code/projects/veridt-sketch`,
 
 ## Web UI
 
-- Forms: `react-hook-form` + `zod` (`@hookform/resolvers/zod`). Schema beside the page (`<name>-schema.ts`); validation messages in Portuguese.
+- Forms: `react-hook-form` + `zod` (`@hookform/resolvers/zod`). Schema beside the file that owns the form, the one calling `useForm` (`<name>-schema.ts`): a page or a component. Components never import from `pages/`. Validation messages in Portuguese.
 - Global state: `zustand`, only for state shared across screens; do not install before needed.
 - Pages in `web/src/pages/` with `export default` on the declaration. Components use named exports.
 - Components: SRP; OCP by composition (shadcn style); ISP: props only for what is used, via `Pick<>` of the domain type.

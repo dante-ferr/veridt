@@ -1,5 +1,3 @@
-import type { OrganizationRole } from '../application/membership'
-
 export class Config {
   constructor(
     readonly rabbitUrl: string,
@@ -7,8 +5,10 @@ export class Config {
     readonly jwksUrl: string,
     readonly issuer: string,
     readonly audience: string,
-    readonly fakeOrganizationId: string | undefined,
-    readonly fakeOrganizationRole: OrganizationRole,
+    readonly identityUrl: string,
+    readonly identityServiceToken: string,
+    readonly paymentsUrl: string,
+    readonly paymentsServiceToken: string,
   ) {}
 
   static read(): Config {
@@ -18,14 +18,12 @@ export class Config {
       required('JWKS_URL'),
       process.env.JWT_ISSUER ?? 'veridt-identity',
       process.env.JWT_AUDIENCE ?? 'veridt',
-      process.env.FAKE_ORGANIZATION_ID || undefined,
-      role(process.env.FAKE_ORGANIZATION_ROLE),
+      required('IDENTITY_URL'),
+      required('IDENTITY_SERVICE_TOKEN'),
+      required('PAYMENTS_URL'),
+      required('PAYMENTS_SERVICE_TOKEN'),
     )
   }
-}
-
-function role(value: string | undefined): OrganizationRole {
-  return value === 'admin' || value === 'employee' ? value : 'consultant'
 }
 
 function required(name: string): string {

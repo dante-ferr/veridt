@@ -1,4 +1,3 @@
-import { createHash, timingSafeEqual } from 'node:crypto'
 import {
   ArgumentsHost,
   Catch,
@@ -15,7 +14,6 @@ import {
 } from '@nestjs/common'
 import { ZodError } from 'zod'
 import { IdentityStore } from '../application/identity-store'
-import type { Result } from '../application/result'
 import {
   ConfirmEmail,
   GetAccount,
@@ -26,24 +24,14 @@ import {
   RequestPasswordReset,
   ResetPassword,
 } from '../application/use-cases'
+import { bearer, sameSecret, unauthenticated } from './access'
+import { send } from './send'
 import { credentialsBody, emailBody, registerBody, resetBody, tokenBody } from './schemas'
 import { clearRefreshCookie, readRefreshCookie, serializeRefreshCookie } from './session-cookie'
 import { refreshExpiry } from '../domain/policy'
 import { Config } from '../infrastructure/config'
 
 type CookieResponse = { setHeader(name: string, value: string): unknown }
-
-export function bearer(header: string | undefined): string | null {
-  if (!header) return null
-  const [scheme, token] = header.split(' ')
-  if (scheme !== 'Bearer' || !token) return null
-  return token
-}
-
-function send<T>(result: Result<T>): T {
-  if (!result.ok) throw new HttpException({ error: result.error, message: result.message }, result.status)
-  return result.value
-}
 
 @Catch()
 export class HttpErrorFilter implements ExceptionFilter {
@@ -108,7 +96,7 @@ export class SessionsController {
   @HttpCode(200)
   async refresh(@Headers('cookie') cookie: string | undefined, @Res({ passthrough: true }) response: CookieResponse) {
     const refreshToken = readRefreshCookie(cookie)
-    if (!refreshToken) throw new HttpException({ error: 'unauthenticated', message: 'Sign in to continue.' }, 401)
+    if (!refreshToken) throw unauthenticated()
     const result = await this.refreshSession.execute(refreshToken, new Date())
     if (!result.ok) response.setHeader('Set-Cookie', clearRefreshCookie(this.config.cookieSecure))
     return send(result)
@@ -157,12 +145,12 @@ export class MeController {
   @Get()
   async me(@Headers('authorization') authorization: string | undefined) {
     const accessToken = bearer(authorization)
-    if (!accessToken) throw new HttpException({ error: 'unauthenticated', message: 'Sign in to continue.' }, 401)
+    if (!accessToken) throw unauthenticated()
     let access: { sub: string }
     try {
       access = await this.store.verifyAccessToken(accessToken)
     } catch {
-      throw new HttpException({ error: 'unauthenticated', message: 'Sign in to continue.' }, 401)
+      throw unauthenticated()
     }
     return send(await this.getAccount.execute(access.sub))
   }
@@ -204,18 +192,12 @@ export class InternalAccountsController {
   }
 
   private async lookup(id: string, token: string | undefined, kind: 'contact' | 'report') {
-    const accepted = kind === 'contact' ? this.config.contactTokens : [this.config.serviceToken]
+    const accepted = kind === 'contact' ? [this.config.serviceToken, ...this.config.contactTokens] : [this.config.serviceToken]
     if (!accepted.some((expected) => sameSecret(token, expected))) {
-      throw new HttpException({ error: 'unauthenticated', message: 'Sign in to continue.' }, 401)
+      throw unauthenticated()
     }
     const profile = kind === 'contact' ? await this.store.findContact(id) : await this.store.findReportProfile(id)
     if (!profile) throw new HttpException({ error: 'not_found', message: 'Account not found.' }, 404)
     return profile
   }
-}
-
-function sameSecret(provided: string | undefined, expected: string): boolean {
-  const left = createHash('sha256').update(provided ?? '').digest()
-  const right = createHash('sha256').update(expected).digest()
-  return timingSafeEqual(left, right) && Boolean(provided)
 }

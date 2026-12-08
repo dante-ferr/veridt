@@ -112,12 +112,18 @@ services:
       dockerfile: services/payments/Dockerfile
     environment:
       DATABASE_URL: postgresql://payments:${PAYMENTS_DB_PASSWORD:-payments_local}@postgres:5432/veridt?schema=payments
+      RABBIT_URL: amqp://veridt:${RABBITMQ_PASSWORD:-veridt_local}@rabbitmq:5672
+      PAYMENTS_SERVICE_TOKEN: ${PAYMENTS_SERVICE_TOKEN:-payments_service_local}
+      IDENTITY_URL: http://identity:3000
+      IDENTITY_SERVICE_TOKEN: ${IDENTITY_SERVICE_TOKEN:-identity_service_local}
       JWKS_URL: http://identity:3000/v1/keys/jwks
       JWT_ISSUER: veridt-identity
       JWT_AUDIENCE: veridt
       TZ: America/Sao_Paulo
     depends_on:
       postgres:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
       identity:
         condition: service_healthy
@@ -140,8 +146,10 @@ services:
       JWKS_URL: http://identity:3000/v1/keys/jwks
       JWT_ISSUER: veridt-identity
       JWT_AUDIENCE: veridt
-      FAKE_ORGANIZATION_ID: ${FAKE_ORGANIZATION_ID:-}
-      FAKE_ORGANIZATION_ROLE: ${FAKE_ORGANIZATION_ROLE:-consultant}
+      IDENTITY_URL: http://identity:3000
+      IDENTITY_SERVICE_TOKEN: ${IDENTITY_SERVICE_TOKEN:-identity_service_local}
+      PAYMENTS_URL: http://payments:3000
+      PAYMENTS_SERVICE_TOKEN: ${PAYMENTS_SERVICE_TOKEN:-payments_service_local}
       TZ: America/Sao_Paulo
     depends_on:
       rabbitmq:
@@ -169,8 +177,7 @@ services:
       JWKS_URL: http://identity:3000/v1/keys/jwks
       JWT_ISSUER: veridt-identity
       JWT_AUDIENCE: veridt
-      FAKE_ORGANIZATION_ID: ${FAKE_ORGANIZATION_ID:-}
-      FAKE_ORGANIZATION_ROLE: ${FAKE_ORGANIZATION_ROLE:-consultant}
+      IDENTITY_SERVICE_TOKEN: ${IDENTITY_SERVICE_TOKEN:-identity_service_local}
       TZ: America/Sao_Paulo
     depends_on:
       rabbitmq:

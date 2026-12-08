@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { ActionRow } from "@/components/ui/action-row";
 import { Alert } from "@/components/ui/alert";
@@ -13,10 +13,13 @@ import { Text } from "@/components/ui/text";
 import { TextLink } from "@/components/ui/text-link";
 import { useSignIn } from "@/hooks/session/use-sign-in";
 import { applyApiError } from "@/lib/api-error";
+import { parseNextPath } from "@/lib/next-path";
 import { loginSchema, type LoginValues } from "./login-schema";
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const destination = parseNextPath(searchParams.get("next")) ?? "/credits";
   const signIn = useSignIn();
   const {
     register,
@@ -30,7 +33,7 @@ export default function LoginPage() {
 
   function onSubmit(values: LoginValues) {
     signIn.mutate(values, {
-      onSuccess: () => navigate("/credits", { replace: true }),
+      onSuccess: () => navigate(destination, { replace: true }),
       onError: (error) => applyApiError(error, setError),
     });
   }

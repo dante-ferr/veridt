@@ -11,18 +11,17 @@ import {
   Param,
   Post,
 } from '@nestjs/common'
-import { remoteJwks, verifyAccessToken, type Access } from '@veridt/auth'
+import { remoteJwks } from '@veridt/auth'
 import { z, ZodError } from 'zod'
 import type { Result } from '../application/result'
-import {
-  GetCreditBalance,
-  GetCreditOrder,
-  ListCreditOrders,
-  ListCreditPackages,
-  RecordCreditOrder,
-} from '../application/use-cases'
+import { GetCreditBalance } from '../application/get-credit-balance'
+import { RecordCreditOrder } from '../application/record-credit-order'
+import { ResolveWalletOwner } from '../application/resolve-wallet-owner'
+import { GetCreditOrder, ListCreditOrders, ListCreditPackages } from '../application/use-cases'
 import type { Billing } from '../domain/catalog'
 import { Config } from '../infrastructure/config'
+import { accessFrom } from './access'
+import { walletOwnerFrom } from './wallet-owner'
 
 const billingBody = z.object({
   fullName: z.string(),
@@ -101,13 +100,18 @@ export class BalanceController {
 
   constructor(
     private readonly getBalance: GetCreditBalance,
+    private readonly resolveOwner: ResolveWalletOwner,
     private readonly config: Config,
   ) {}
 
   @Get('balance')
-  async balance(@Headers('authorization') authorization: string | undefined) {
+  async balance(
+    @Headers('authorization') authorization: string | undefined,
+    @Headers('x-org-id') organizationId: string | undefined,
+  ) {
     const access = await accessFrom(authorization, this.keys(), this.config)
-    return this.getBalance.execute(access.sub)
+    const owner = await walletOwnerFrom(this.resolveOwner, { accountId: access.sub, authorization, organizationId })
+    return this.getBalance.execute({ owner })
   }
 
   private keys(): ReturnType<typeof remoteJwks> {
@@ -124,31 +128,50 @@ export class OrdersController {
     private readonly recordOrder: RecordCreditOrder,
     private readonly listOrders: ListCreditOrders,
     private readonly getOrder: GetCreditOrder,
+    private readonly resolveOwner: ResolveWalletOwner,
     private readonly config: Config,
   ) {}
 
   @Get()
-  async list(@Headers('authorization') authorization: string | undefined) {
-    const access = await accessFrom(authorization, this.keys(), this.config)
-    return { items: await this.listOrders.execute(access.sub) }
+  async list(
+    @Headers('authorization') authorization: string | undefined,
+    @Headers('x-org-id') organizationId: string | undefined,
+  ) {
+    const { owner } = await this.contextOf(authorization, organizationId)
+    return { items: await this.listOrders.execute({ owner }) }
   }
 
   @Post()
   @HttpCode(201)
-  async create(@Headers('authorization') authorization: string | undefined, @Body() body: unknown) {
-    const access = await accessFrom(authorization, this.keys(), this.config)
+  async create(
+    @Headers('authorization') authorization: string | undefined,
+    @Headers('x-org-id') organizationId: string | undefined,
+    @Body() body: unknown,
+  ) {
+    const { accountId, owner } = await this.contextOf(authorization, organizationId)
     const input = orderBody.parse(body)
     return this.recordOrder.execute({
-      accountId: access.sub,
+      owner,
+      buyerId: accountId,
       packageId: input.packageId,
       billing: normalizeBilling(input.billing),
     }, new Date()).then(send)
   }
 
   @Get(':id')
-  async show(@Headers('authorization') authorization: string | undefined, @Param('id') id: string) {
+  async show(
+    @Headers('authorization') authorization: string | undefined,
+    @Headers('x-org-id') organizationId: string | undefined,
+    @Param('id') id: string,
+  ) {
+    const { owner } = await this.contextOf(authorization, organizationId)
+    return this.getOrder.execute({ owner, id }).then(send)
+  }
+
+  private async contextOf(authorization: string | undefined, organizationId: string | undefined) {
     const access = await accessFrom(authorization, this.keys(), this.config)
-    return this.getOrder.execute(access.sub, id).then(send)
+    const owner = await walletOwnerFrom(this.resolveOwner, { accountId: access.sub, authorization, organizationId })
+    return { accountId: access.sub, owner }
   }
 
   private keys(): ReturnType<typeof remoteJwks> {
@@ -171,25 +194,4 @@ function normalizeBilling(input: z.infer<typeof billingBody>): Billing {
     city: input.city.trim(),
     state: input.state.trim().toUpperCase(),
   }
-}
-
-async function accessFrom(
-  header: string | undefined,
-  keys: ReturnType<typeof remoteJwks>,
-  config: Config,
-): Promise<Access> {
-  const token = bearer(header)
-  if (!token) throw new HttpException({ error: 'unauthenticated', message: 'Sign in to continue.' }, 401)
-  try {
-    return await verifyAccessToken(token, keys, { issuer: config.issuer, audience: config.audience })
-  } catch {
-    throw new HttpException({ error: 'unauthenticated', message: 'Sign in to continue.' }, 401)
-  }
-}
-
-function bearer(header: string | undefined): string | null {
-  if (!header) return null
-  const [scheme, token] = header.split(' ')
-  if (scheme !== 'Bearer' || !token) return null
-  return token
 }

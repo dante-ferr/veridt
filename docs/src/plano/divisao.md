@@ -47,7 +47,18 @@ Os nomes de A, B e C ainda não foram atribuídos. Cada pessoa entrega o backend
 | Retenção e expurgo, ADR-007 | Prazos de guarda e expurgo controlado, respeitando a ADR-013. | 5 |
 | Cofre de chaves, ADR-001 e ADR-002 | Segredos e chave de assinatura fora dos workers e do banco. A usa no manifesto. | 2 |
 
-As regras das organizações estão na [ADR-012](../evolucao-adrs/ADR-012-organizacoes-vinculos-autorizacao.md) e na [ADR-013](../evolucao-adrs/ADR-013-titularidade-acervo-creditos.md).
+Situação em 2026-12-08:
+
+| Tarefa | Situação |
+| :--- | :--- |
+| Demanda 1 | Feita |
+| Demanda 2 | Feita |
+| Reserva de créditos | Feita; a expiração de reservas presas passou para a frente A (ADR-005) |
+| Testes de isolamento | Não feita: só verificação manual e testes unitários |
+| Retenção e expurgo | Fora desta entrega |
+| Cofre de chaves | Fora desta entrega |
+
+As lacunas estão em [Decisões](../decisoes.md#25-limitações-da-frente-c). As regras das organizações estão na [ADR-012](../evolucao-adrs/ADR-012-organizacoes-vinculos-autorizacao.md) e na [ADR-013](../evolucao-adrs/ADR-013-titularidade-acervo-creditos.md).
 
 ## O que as ADRs já determinam
 
@@ -57,7 +68,7 @@ Valem as ADR-001 a ADR-011 da RottyWheels, com as mudanças das [ADRs locais de 
 | :--- | :--- | :---: | :--- |
 | Dono do registro | A captura cria o registro, muda seu estado e guarda o manifesto. Registros mantém uma cópia somente de leitura, atualizada por eventos. | A, B | [ADR-009](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-009-extensibilidade-manutenibilidade.md) |
 | Estados | Na fila (só captura de tela), em andamento, concluído, falhou e cancelado. Captura interrompida não é refeita. | A, B | [ADR-002](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-002-integridade-auditabilidade-evidencias.md) |
-| Créditos do registro | Reserva síncrona no início; consumo ou devolução por evento, com outbox e sem repetição. Reservas presas expiram. | C, A | [ADR-003](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-003-confiabilidade-transacional-pagamentos.md), [ADR-005](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-005-disponibilidade-tolerancia-falhas.md) |
+| Créditos do registro | Reserva síncrona no início; consumo ou devolução por evento, com outbox e sem repetição. Reservas presas expiram: a detecção é da frente A, créditos não tem job de expiração. | C, A | [ADR-003](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-003-confiabilidade-transacional-pagamentos.md), [ADR-005](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-005-disponibilidade-tolerancia-falhas.md) |
 | Evidência | Captura no servidor, hash SHA-256, manifesto com metadados técnicos, assinatura, hora do servidor em UTC e armazenamento imutável. | A, B | [ADR-002](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-002-integridade-auditabilidade-evidencias.md) |
 | Execução | Fila para captura de tela; reserva de um navegador para vídeo, transmitido pelo proxy do gateway. | A, B | [ADR-004](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-004-escalabilidade-elasticidade-captura.md) |
 | Isolamento da captura | Navegador novo por captura, em rede que bloqueia endereços internos. | A, B | [ADR-001](https://github.com/RottyWheels/ESA_Trabalho/blob/main/docs/adr/ADR-001-seguranca.md) |

@@ -20,7 +20,9 @@ const routes: Record<string, RouteClass> = {
   'POST /v1/organizations': 'protected',
   'GET /v1/organizations/me': 'protected',
   'GET /v1/organizations/me/members': 'protected',
+  'GET /v1/organizations/me/invites': 'protected',
   'POST /v1/organizations/me/invites': 'protected',
+  'GET /v1/invites/preview': 'protected',
   'POST /v1/invites/accept': 'protected',
 }
 
@@ -31,6 +33,7 @@ const withId: [string, RegExp][] = [
   ['GET', /^\/v1\/records\/[0-9a-f-]{36}$/],
   ['PATCH', /^\/v1\/organizations\/me\/members\/[0-9a-f-]{36}$/],
   ['DELETE', /^\/v1\/organizations\/me\/(members|invites)\/[0-9a-f-]{36}$/],
+  ['POST', /^\/v1\/organizations\/me\/invites\/[0-9a-f-]{36}\/resend$/],
 ]
 
 export function classifyRoute(method: string, path: string): RouteClass {

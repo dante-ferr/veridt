@@ -1,7 +1,7 @@
 import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common'
 import type { ConfirmChannel, ChannelModel } from 'amqplib'
 import amqp from 'amqplib'
-import { emailEvent } from '@veridt/events'
+import { identityEvent } from '@veridt/events'
 import { Config } from './config'
 import { PrismaService } from './prisma.service'
 
@@ -42,7 +42,7 @@ export class OutboxPublisher implements OnModuleInit, OnModuleDestroy {
       const channel = await this.ensureChannel()
       const rows = await this.prisma.outbox.findMany({ orderBy: { createdAt: 'asc' }, take: 20 })
       for (const row of rows) {
-        const parsed = emailEvent.safeParse(row.payload)
+        const parsed = identityEvent.safeParse(row.payload)
         if (!parsed.success) {
           console.log(JSON.stringify({ msg: 'outbox_dropped', id: row.id }))
           await this.prisma.outbox.delete({ where: { id: row.id } })

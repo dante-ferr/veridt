@@ -44,4 +44,27 @@ describe('outbound email', () => {
     expect(message.subject).toBe('Redefina sua senha no Veridt')
     expect(message.text).toContain('http://localhost:5173/reset-password?token=' + 'b'.repeat(32))
   })
+
+  it('builds the organization invite with the role label, validity and accept link', () => {
+    const event: EmailEvent = {
+      type: 'OrganizationInviteRequested',
+      version: 1,
+      id: eventId,
+      occurredAt: '2026-12-07T12:00:00.000Z',
+      data: {
+        inviteId: accountId,
+        organizationName: 'Escritório Ribeiro',
+        email: 'ana@example.com',
+        role: 'consultant',
+        token: 'c'.repeat(32),
+        expiresAt: '2026-12-14T12:00:00.000Z',
+      },
+    }
+    const message = buildMessage(event, 'http://localhost:5173')
+    expect(message.to).toBe('ana@example.com')
+    expect(message.subject).toBe('Convite para Escritório Ribeiro no Veridt')
+    expect(message.text).toContain('papel de Consultor')
+    expect(message.text).toContain('14 de dezembro de 2026')
+    expect(message.text).toContain('http://localhost:5173/invites/accept?token=' + 'c'.repeat(32))
+  })
 })

@@ -35,6 +35,7 @@ export type CreditOrder = {
   totalCents: number;
   state: CreditOrderState;
   billing: Billing;
+  buyerName: string | null;
   createdAt: string;
 };
 

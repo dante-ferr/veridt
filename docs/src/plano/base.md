@@ -1,6 +1,6 @@
 # Base para trabalhar em paralelo
 
-O que já existe no repositório e por onde cada frente começa. Dos requisitos novos, a lista e os detalhes de registros (REQ 12 e 13) e o e-mail de conclusão (REQ 10 e 11) funcionam. A captura já inicia, conclui e cancela vídeos, ainda sem gravar arquivo.
+O que já existe no repositório e por onde cada frente começa. A frente C (organizações e créditos) está pronta; veja os [avisos para as frentes A e B](avisos-frente-c.md). Dos requisitos das frentes A e B, a lista e os detalhes de registros (REQ 12 e 13) e o e-mail de conclusão (REQ 10 e 11) funcionam. A captura já inicia, conclui e cancela vídeos, ainda sem gravar arquivo.
 
 ## Preparar o ambiente
 
@@ -21,11 +21,11 @@ make dev
 ## Como testar
 
 1. Rode `make test` para os testes automatizados.
-2. Suba o projeto com `make dev` e abra `http://localhost:5173`.
+2. Suba o projeto com `make dev` (ou, depois de um `git pull`, `docker compose up -d --build`) e abra `http://localhost:5173`. A migração de créditos trocou `balance_cache`, então os saldos locais foram zerados.
 3. Crie uma conta, confirme pelo Mailpit (`http://localhost:8025`) e entre.
-4. O menu mostra **Organizações**. Essa tela ainda é vazia.
+4. Abra **Organizações** e crie uma organização.
 
-Sem funcionalidade nova, o esperado nas rotas é: sem login, 401; `/v1/records` com login, 200; `/v1/records/:id` inexistente, 404; `/v1/captures` com captura de tela, 501; com um `X-Org-Id` que não é o substituto, 403; `/v1/organizations/me`, 404.
+O esperado nas rotas: sem login, 401; `/v1/records` com login, 200; `/v1/records/:id` inexistente, 404; `/v1/captures` com captura de tela, 501. `/v1/organizations/me` responde `{ id, name, role }` para membro e 404 `not_member` para quem não tem organização. O `X-Org-Id` é validado de verdade pela Identidade: organização da qual a conta não faz parte, 403 `not_member`; Identidade fora do ar, 503 `unavailable`.
 
 ## Testar a lista de registros
 
@@ -49,24 +49,15 @@ Em **Novo registro**, escolha o vídeo, informe um endereço público e um títu
 | Captura | `services/capture` | Início, conclusão, cancelamento e falha do vídeo; captura de tela responde 501 |
 | Registros | `services/records` | Cópia de leitura atualizada por eventos com lista e detalhes (REQ 12 e 13) |
 | Gateway | `gateway/src/routes.ts` | Rotas de captura, registros e organizações; repassa `X-Org-Id` |
-| Interface | `web/src/pages` | Telas vazias de organizações; `organization-context-store` envia `X-Org-Id` |
-
-As rotas de organizações já passam pelo gateway, mas a Identidade ainda responde 404.
+| Organizações | `services/identity` | Prontas: papéis, convites, vínculo e auditoria ([Fluxos](../fluxos.md#organizações)) |
+| Créditos | `services/payments` | Prontos: compra, saldo, reserva, consumo e devolução ([Fluxos](../fluxos.md#créditos)) |
+| Interface | `web/src/pages` | Organizações, créditos, lista, detalhes e vídeo ao vivo; `organization-context-store` envia `X-Org-Id` |
 
 ## Substitutos temporários
 
-| Porta | Substituto | Quem faz o real |
-| :--- | :--- | :---: |
-| `MembershipPort` (captura e registros) | `FakeMembership` | C |
-| `CreditReservationPort` (captura) | `FakeCreditReservation`, sempre reserva | C |
+Nenhum. `HttpMembership` (captura e registros) e `HttpCreditReservation` (captura) substituíram os fakes em 2026-12-07; as variáveis `FAKE_ORGANIZATION_*` não existem mais. Captura e registros consultam o vínculo na Identidade a cada requisição, e a captura reserva crédito nos Créditos antes de começar.
 
-Os substitutos servem só para desenvolvimento e não podem ir para a entrega. Para agir como organização, defina um identificador e um papel (`admin`, `employee` ou `consultant`) antes de subir:
-
-```bash
-FAKE_ORGANIZATION_ID=demo FAKE_ORGANIZATION_ROLE=employee make up
-```
-
-Os serviços conferem o vínculo. A conferência do papel em cada ação ainda precisa ser feita por quem implementar a ação.
+Os serviços conferem o vínculo, não o papel. A conferência do papel em cada ação é de quem implementar a ação (frentes A e B). O que as duas frentes precisam fazer está em [Avisos da frente C](avisos-frente-c.md).
 
 ## Por onde começar
 
@@ -74,7 +65,7 @@ Os serviços conferem o vínculo. A conferência do papel em cada ação ainda p
 | :---: | :--- |
 | A | Casos de uso e repositório em `services/capture`; fila, worker e armazenamento no Compose; tela `new-record-page.tsx` |
 | B | Consumir os eventos em `services/records`; telas de lista e detalhes; WebSocket no gateway para o vídeo |
-| C | Organizações, convites e consulta do vínculo em `services/identity`; reserva e livro-razão em `services/payments`; `organization-page.tsx` |
+| C | Concluída. Veja os [avisos](avisos-frente-c.md) |
 
 Trabalhe em uma branch por entrega pequena. Ao mudar um contrato (evento, rota ou porta), avise as outras frentes e atualize [Decisões do plano](decisoes.md).
 
@@ -82,5 +73,4 @@ Trabalhe em uma branch por entrega pequena. Ao mudar um contrato (evento, rota o
 
 | Ponto | Entre |
 | :--- | :---: |
-| Caminho da consulta de vínculo na Identidade | C e A, B |
-| Caminho HTTP da reserva de créditos | C e A |
+| Nada pendente entre as frentes neste momento | — |

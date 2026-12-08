@@ -4,7 +4,7 @@ import { HealthController } from './api/health.controller'
 import { RequestAccess } from './api/request-access'
 import { MembershipPort } from './application/membership'
 import { Config } from './infrastructure/config'
-import { FakeMembership } from './infrastructure/fake-membership'
+import { HttpMembership } from './infrastructure/http-membership'
 import { PrismaRecordStore } from './infrastructure/prisma-record-store'
 import { PrismaService } from './infrastructure/prisma.service'
 import { RecordEventConsumer } from './infrastructure/record-event-consumer'
@@ -20,7 +20,7 @@ import { ShowRecord } from './application/show-record'
     { provide: Config, useFactory: () => Config.read() },
     {
       provide: MembershipPort,
-      useFactory: (config: Config) => new FakeMembership(config.fakeOrganizationId, config.fakeOrganizationRole),
+      useFactory: (config: Config) => new HttpMembership(config.identityUrl, config.identityServiceToken),
       inject: [Config],
     },
     RequestAccess,

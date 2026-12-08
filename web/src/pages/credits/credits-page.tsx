@@ -1,28 +1,35 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router";
+import { CreditOrdersTable } from "@/components/credits/credit-orders-table";
+import { CreditsContextGate } from "@/components/credits/credits-context-gate";
 import { PackageCard } from "@/components/credits/package-card";
-import { OrderStateBadge } from "@/components/credits/order-state-badge";
 import { Steps } from "@/components/credits/steps";
 import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { Heading } from "@/components/ui/heading";
 import { Hint } from "@/components/ui/hint";
 import { Text } from "@/components/ui/text";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { useCreditContext } from "@/hooks/credits/use-credit-context";
 import { useGetCreditOrders } from "@/hooks/credits/use-get-credit-orders";
 import { useGetCreditPackages } from "@/hooks/credits/use-get-credit-packages";
 import { errorMessage } from "@/lib/api-error";
-import { formatDateTimeUtc } from "@/lib/format";
 import { useCreditPurchaseStore } from "@/stores/credit-purchase-store";
 
 export default function CreditsPage() {
+  return (
+    <>
+      <Heading size="page" level="h1">
+        Comprar créditos
+      </Heading>
+      <CreditsContextGate>
+        <CreditsContent />
+      </CreditsContextGate>
+    </>
+  );
+}
+
+function CreditsContent() {
+  const { isOrganization } = useCreditContext();
   const navigate = useNavigate();
   const packagesQuery = useGetCreditPackages();
   const ordersQuery = useGetCreditOrders();
@@ -50,9 +57,6 @@ export default function CreditsPage() {
 
   return (
     <>
-      <Heading size="page" level="h1">
-        Comprar créditos
-      </Heading>
       <Steps current={1} />
       {packagesQuery.isPending ? <Text muted>Carregando pacotes…</Text> : null}
       {packagesQuery.isError ? (
@@ -84,35 +88,11 @@ export default function CreditsPage() {
         {ordersQuery.isError ? (
           <Alert>{errorMessage(ordersQuery.error)}</Alert>
         ) : null}
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Data (UTC)</TableHead>
-              <TableHead>Pacote</TableHead>
-              <TableHead>Créditos</TableHead>
-              <TableHead>Forma</TableHead>
-              <TableHead>Estado</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {orders.map((order) => (
-              <TableRow key={order.id}>
-                <TableCell>{formatDateTimeUtc(order.createdAt)}</TableCell>
-                <TableCell>{order.packageName}</TableCell>
-                <TableCell>{order.creditCount}</TableCell>
-                <TableCell>—</TableCell>
-                <TableCell>
-                  <OrderStateBadge state={order.state} />
-                </TableCell>
-              </TableRow>
-            ))}
-            {ordersQuery.isSuccess && orders.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5}>Nenhuma compra ainda.</TableCell>
-              </TableRow>
-            ) : null}
-          </TableBody>
-        </Table>
+        <CreditOrdersTable
+          orders={orders}
+          showBuyer={isOrganization}
+          empty={ordersQuery.isSuccess && orders.length === 0}
+        />
       </Card>
     </>
   );

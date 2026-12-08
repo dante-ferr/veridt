@@ -17,4 +17,5 @@
   - [Divisão e ordem do trabalho](plano/divisao.md)
   - [Decisões do plano](plano/decisoes.md)
   - [Base para trabalhar em paralelo](plano/base.md)
+  - [Avisos da frente C](plano/avisos-frente-c.md)
   - [Pedido original](plano/pedido-original.md)

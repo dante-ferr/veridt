@@ -1,5 +1,9 @@
 import { z } from 'zod'
+import { organizationInviteRequested } from './organizations'
+import { auditEventRecorded } from './records'
 
+export * from './credits'
+export * from './organizations'
 export * from './records'
 
 const envelope = {
@@ -31,6 +35,16 @@ export const passwordResetRequested = z.object({
 export const emailEvent = z.discriminatedUnion('type', [
   emailConfirmationRequested,
   passwordResetRequested,
+  organizationInviteRequested,
 ])
 
 export type EmailEvent = z.infer<typeof emailEvent>
+
+export const identityEvent = z.discriminatedUnion('type', [
+  emailConfirmationRequested,
+  passwordResetRequested,
+  organizationInviteRequested,
+  auditEventRecorded,
+])
+
+export type IdentityEvent = z.infer<typeof identityEvent>

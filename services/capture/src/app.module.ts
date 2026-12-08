@@ -12,8 +12,8 @@ import { StartVideo } from './application/start-video'
 import { CaptureErrorConsumer } from './infrastructure/capture-error-consumer'
 import { Config } from './infrastructure/config'
 import { DnsAddressPolicy } from './infrastructure/dns-address-policy'
-import { FakeCreditReservation } from './infrastructure/fake-credit-reservation'
-import { FakeMembership } from './infrastructure/fake-membership'
+import { HttpCreditReservation } from './infrastructure/http-credit-reservation'
+import { HttpMembership } from './infrastructure/http-membership'
 import { OutboxPublisher } from './infrastructure/outbox-publisher'
 import { PrismaCaptureStore } from './infrastructure/prisma-capture-store'
 import { PrismaService } from './infrastructure/prisma.service'
@@ -31,10 +31,14 @@ const finishing = [ConcludeRecord, CancelRecord].map((UseCase) => ({
     { provide: Config, useFactory: () => Config.read() },
     {
       provide: MembershipPort,
-      useFactory: (config: Config) => new FakeMembership(config.fakeOrganizationId, config.fakeOrganizationRole),
+      useFactory: (config: Config) => new HttpMembership(config.identityUrl, config.identityServiceToken),
       inject: [Config],
     },
-    { provide: CreditReservationPort, useFactory: () => new FakeCreditReservation() },
+    {
+      provide: CreditReservationPort,
+      useFactory: (config: Config) => new HttpCreditReservation(config.paymentsUrl, config.paymentsServiceToken),
+      inject: [Config],
+    },
     { provide: AddressPolicy, useFactory: () => new DnsAddressPolicy() },
     RequestAccess,
     PrismaService,

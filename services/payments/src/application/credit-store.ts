@@ -1,8 +1,12 @@
 import type { Billing, PackageOffer } from '../domain/catalog'
+import type { OwnerType, WalletOwner } from '../domain/reservation'
 
 export type StoredOrder = {
   id: string
-  accountId: string
+  ownerType: OwnerType
+  ownerId: string
+  buyerId: string
+  buyerName: string | null
   packageId: string
   packageName: string
   creditCount: number
@@ -17,7 +21,6 @@ export abstract class CreditStore {
   abstract listActivePackages(): Promise<PackageOffer[]>
   abstract findActivePackage(id: string): Promise<PackageOffer | null>
   abstract saveOrder(order: StoredOrder): Promise<void>
-  abstract listOrders(accountId: string): Promise<StoredOrder[]>
-  abstract findOrder(accountId: string, id: string): Promise<StoredOrder | null>
-  abstract getBalance(accountId: string): Promise<number>
+  abstract listOrders(owner: WalletOwner): Promise<StoredOrder[]>
+  abstract findOrder(input: WalletOwner & { id: string }): Promise<StoredOrder | null>
 }
