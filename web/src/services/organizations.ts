@@ -1,16 +1,5 @@
-import {
-  acceptMockInvite,
-  cancelMockInvite,
-  changeMockMemberRole,
-  createMockInvite,
-  createMockOrganization,
-  getMockOrganization,
-  listMockInvites,
-  listMockMembers,
-  previewMockInvite,
-  removeMockMember,
-  resendMockInvite,
-} from "./mocks/organization-mock-backend";
+import axios, { isAxiosError, type AxiosRequestConfig } from "axios";
+import { http } from "@/lib/http";
 
 export type OrganizationRole = "admin" | "employee" | "consultant";
 
@@ -62,54 +51,126 @@ export type InviteAcceptance = {
   role: OrganizationRole;
 };
 
+// Rotas de organização são da conta (/me): não enviam X-Org-Id.
+const accountScoped: AxiosRequestConfig = {
+  transformRequest: [
+    (data, headers) => {
+      headers.delete("X-Org-Id");
+      return data;
+    },
+    ...(Array.isArray(axios.defaults.transformRequest)
+      ? axios.defaults.transformRequest
+      : []),
+  ],
+};
+
 export async function getMyOrganization(): Promise<MyOrganization | null> {
-  return getMockOrganization();
+  try {
+    const { data } = await http.get<MyOrganization>(
+      "/organizations/me",
+      accountScoped,
+    );
+    return data;
+  } catch (error) {
+    if (
+      isAxiosError(error) &&
+      error.response?.status === 404 &&
+      error.response.data?.error === "not_member"
+    ) {
+      return null;
+    }
+    throw error;
+  }
 }
 
 export async function createOrganization(
   organization: NewOrganization,
 ): Promise<MyOrganization> {
-  return createMockOrganization(organization);
+  const { data } = await http.post<MyOrganization>(
+    "/organizations",
+    organization,
+    accountScoped,
+  );
+  return data;
 }
 
 export async function listMembers(): Promise<OrganizationMember[]> {
-  return listMockMembers();
+  const { data } = await http.get<OrganizationMember[]>(
+    "/organizations/me/members",
+    accountScoped,
+  );
+  return data;
 }
 
-export async function changeMemberRole(
-  change: NewMemberRole,
-): Promise<OrganizationMember> {
-  return changeMockMemberRole(change);
+export async function changeMemberRole({
+  memberId,
+  role,
+}: NewMemberRole): Promise<OrganizationMember> {
+  const { data } = await http.patch<OrganizationMember>(
+    `/organizations/me/members/${encodeURIComponent(memberId)}`,
+    { role },
+    accountScoped,
+  );
+  return data;
 }
 
 export async function removeMember(memberId: string): Promise<void> {
-  return removeMockMember(memberId);
+  await http.delete(
+    `/organizations/me/members/${encodeURIComponent(memberId)}`,
+    accountScoped,
+  );
 }
 
 export async function listInvites(): Promise<OrganizationInvite[]> {
-  return listMockInvites();
+  const { data } = await http.get<OrganizationInvite[]>(
+    "/organizations/me/invites",
+    accountScoped,
+  );
+  return data;
 }
 
 export async function createInvite(
   invite: NewInvite,
 ): Promise<OrganizationInvite> {
-  return createMockInvite(invite);
+  const { data } = await http.post<OrganizationInvite>(
+    "/organizations/me/invites",
+    invite,
+    accountScoped,
+  );
+  return data;
 }
 
 export async function resendInvite(
   inviteId: string,
 ): Promise<OrganizationInvite> {
-  return resendMockInvite(inviteId);
+  const { data } = await http.post<OrganizationInvite>(
+    `/organizations/me/invites/${encodeURIComponent(inviteId)}/resend`,
+    undefined,
+    accountScoped,
+  );
+  return data;
 }
 
 export async function cancelInvite(inviteId: string): Promise<void> {
-  return cancelMockInvite(inviteId);
+  await http.delete(
+    `/organizations/me/invites/${encodeURIComponent(inviteId)}`,
+    accountScoped,
+  );
 }
 
 export async function previewInvite(token: string): Promise<InvitePreview> {
-  return previewMockInvite(token);
+  const { data } = await http.get<InvitePreview>("/invites/preview", {
+    ...accountScoped,
+    params: { token },
+  });
+  return data;
 }
 
 export async function acceptInvite(token: string): Promise<InviteAcceptance> {
-  return acceptMockInvite(token);
+  const { data } = await http.post<InviteAcceptance>(
+    "/invites/accept",
+    { token },
+    accountScoped,
+  );
+  return data;
 }
