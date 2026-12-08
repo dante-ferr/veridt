@@ -1,10 +1,10 @@
 # Decisões do plano
 
-Decisões tomadas em 2026-12-04 para as três frentes. Seguem as ADRs; nenhuma delas é desviada. Nada aqui está implementado.
+Decisões tomadas em 2026-12-04 para as três frentes. Seguem as ADRs, salvo as limitações da frente C citadas abaixo. A frente C (organizações e créditos) está implementada; as frentes A e B, não.
 
 ## ADRs
 
-Nada do que as ADRs definem será mudado nem deixado de fora. Isso vale para as da RottyWheels, com as substituições já feitas pelas ADRs locais 012 a 016. Partes ligadas a requisitos fora do escopo esperam esses requisitos.
+Nada do que as ADRs definem será mudado nem deixado de fora, exceto as limitações da frente C registradas em [Decisões](../decisoes.md#25-limitações-da-frente-c): cofre de chaves, expurgo e retenção, perfil de administrador da plataforma, testes de integração de isolamento e gatilho de só inclusão no livro-razão. Isso vale para as da RottyWheels, com as substituições já feitas pelas ADRs locais 012 a 016. Partes ligadas a requisitos fora do escopo esperam esses requisitos.
 
 ## Modelo do registro
 

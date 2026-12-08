@@ -57,7 +57,7 @@ Com o cabeçalho `X-Org-Id`, compra, saldo e pedidos usam a carteira da organiza
 | Método e caminho            | Autenticação | Efeito                                                                         |
 | :-------------------------- | :----------- | :----------------------------------------------------------------------------- |
 | `GET /v1/credit-packages`   | Bearer       | Lista os pacotes ativos                                                        |
-| `GET /v1/credits/balance`   | Bearer       | Devolve `{ available }` do saldo da conta                                      |
+| `GET /v1/credits/balance`   | Bearer       | Devolve `{ available }` da carteira do titular (conta ou organização)          |
 | `POST /v1/credit-orders`    | Bearer       | Grava pacote e faturamento (`billing_recorded`) e credita o saldo              |
 | `GET /v1/credit-orders`     | Bearer       | Lista os pedidos da conta                                                      |
 | `GET /v1/credit-orders/:id` | Bearer       | Lê um pedido da conta                                                          |
@@ -74,7 +74,7 @@ Pacotes iniciais, gravados na subida do serviço:
 
 ### Reserva de créditos
 
-Rota interna, fora do gateway, chamada pela captura:
+Rota interna, fora do gateway, chamada pela captura (`kind` é `screenshot` ou `navigation_video`):
 
 | Método e caminho | Autenticação | Efeito |
 | :--- | :--- | :--- |
@@ -88,4 +88,4 @@ A captura chama essa rota pelo `HttpCreditReservation` (`services/capture/src/in
 
 ## O que este recorte não faz
 
-Não há reserva de crédito, webhook, PIX nem checkout. O gateway responde 404 para esses caminhos. Captura, registros e relatório não têm serviço neste repositório.
+Não há webhook, PIX nem checkout: o gateway responde 404 para esses caminhos, e o pedido para em `billing_recorded`. A captura e os registros autenticam e conferem o vínculo, mas as rotas de registro respondem 501 até as frentes A e B entregarem. Não há relatório. Organizações e reserva de créditos estão implementadas; o que as outras frentes precisam fazer está em [Avisos da frente C](plano/avisos-frente-c.md).

@@ -6,7 +6,7 @@ This file is the project plan. Agents and developers follow it until the develop
 
 - REQ 01–05 are implemented: backend plus screens in `web/` (Vite, React, TypeScript, Tailwind, shadcn/ui).
 - Scope was expanded on 2026-12-03 ([final work plan](docs/src/plano/index.md)). `services/capture` and `services/records` authenticate and answer 501; see [plano/base.md](docs/src/plano/base.md) for the shared base and the temporary fakes.
-- Work is split into three fronts ([divisao.md](docs/src/plano/divisao.md)). Before implementing any new requirement, read [plano/decisoes.md](docs/src/plano/decisoes.md): record model, `X-Org-Id`, membership lookup, credit reservation, routes, events, video protocol, organization rules, and known limitations. None of it is implemented yet.
+- Work is split into three fronts ([divisao.md](docs/src/plano/divisao.md)). Before implementing any new requirement, read [plano/decisoes.md](docs/src/plano/decisoes.md): record model, `X-Org-Id`, membership lookup, credit reservation, routes, events, video protocol, organization rules, and known limitations. Front C (organizations, memberships, invites, credit ledger and reservation) is implemented; its known limitations are in [decisoes.md](docs/src/decisoes.md), item 25. Fronts A and B are not implemented yet; read [avisos-frente-c.md](docs/src/plano/avisos-frente-c.md) first.
 - Organization closure is out of this delivery.
 
 ## Scope

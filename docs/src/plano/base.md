@@ -1,6 +1,6 @@
 # Base para trabalhar em paralelo
 
-O que já existe no repositório e por onde cada frente começa. Nenhum requisito novo funciona ainda.
+O que já existe no repositório e por onde cada frente começa. A frente C (organizações e créditos) está pronta; veja os [avisos para as frentes A e B](avisos-frente-c.md).
 
 ## Preparar o ambiente
 
@@ -21,11 +21,11 @@ make dev
 ## Como testar
 
 1. Rode `make test` para os testes automatizados.
-2. Suba o projeto com `make dev` e abra `http://localhost:5173`.
-3. Crie uma conta, confirme pelo Mailpit (`http://localhost:8025`) e entre.
-4. O menu mostra **Organizações**. Essa tela, **Novo registro** e os detalhes ainda são vazios.
+2. Suba o projeto com `make dev` (ou, depois de um `git pull`, `docker compose up -d --build`). A migração de créditos trocou `balance_cache`, então os saldos locais foram zerados.
+3. Abra `http://localhost:5173`, crie uma conta, confirme pelo Mailpit (`http://localhost:8025`) e entre.
+4. Abra **Organizações** e crie uma organização. **Novo registro** e os detalhes ainda são vazios.
 
-Sem funcionalidade nova, o esperado nas rotas é: sem login, 401; `/v1/records` e `/v1/captures` com login, 501; com um `X-Org-Id` que não é o substituto, 403; `/v1/organizations/me`, 404.
+O esperado nas rotas: sem login, 401; `/v1/records` e `/v1/captures` com login, 501. `/v1/organizations/me` responde `{ id, name, role }` para membro e 404 `not_member` para quem não tem organização. O `X-Org-Id` é validado de verdade pela Identidade: organização da qual a conta não faz parte, 403 `not_member`; Identidade fora do ar, 503 `unavailable`.
 
 ## O que está pronto
 
@@ -35,20 +35,15 @@ Sem funcionalidade nova, o esperado nas rotas é: sem login, 401; `/v1/records` 
 | Captura | `services/capture` | Estados do registro, tabela, rotas com autenticação que respondem 501 |
 | Registros | `services/records` | Tabela de leitura e rotas com autenticação que respondem 501 |
 | Gateway | `gateway/src/routes.ts` | Rotas de captura, registros e organizações; repassa `X-Org-Id` |
-| Interface | `web/src/pages` | Telas vazias de detalhes, vídeo e organizações; `organization-context-store` envia `X-Org-Id` |
-
-As rotas de organizações já passam pelo gateway, mas a Identidade ainda responde 404.
+| Organizações | `services/identity` | Prontas: papéis, convites, vínculo e auditoria ([Fluxos](../fluxos.md#organizações)) |
+| Créditos | `services/payments` | Prontos: compra, saldo, reserva, consumo e devolução ([Fluxos](../fluxos.md#créditos)) |
+| Interface | `web/src/pages` | Organizações e créditos prontos; telas de detalhes, vídeo e novo registro vazias; `organization-context-store` envia `X-Org-Id` |
 
 ## Substitutos temporários
 
-| Porta | Substituto | Quem faz o real |
-| :--- | :--- | :---: |
-| `MembershipPort` (captura e registros) | Substituído pelo `HttpMembership` real em 2026-12-07 | C |
-| `CreditReservationPort` (captura) | Substituído pelo `HttpCreditReservation` real em 2026-12-07 | C |
+Nenhum. `HttpMembership` (captura e registros) e `HttpCreditReservation` (captura) substituíram os fakes em 2026-12-07; as variáveis `FAKE_ORGANIZATION_*` não existem mais. Captura e registros consultam o vínculo na Identidade a cada requisição, e a captura reserva crédito nos Créditos antes de começar.
 
-Para agir como organização, crie uma organização pela tela Organizações (ou `POST /v1/organizations`) e envie o `X-Org-Id` dela. Captura e registros consultam o vínculo na Identidade a cada requisição: sem vínculo, `403 not_member`; Identidade fora do ar, `503 unavailable`.
-
-Os serviços conferem o vínculo. A conferência do papel em cada ação ainda precisa ser feita por quem implementar a ação.
+Os serviços conferem o vínculo, não o papel. A conferência do papel em cada ação é de quem implementar a ação (frentes A e B). O que as duas frentes precisam fazer está em [Avisos da frente C](avisos-frente-c.md).
 
 ## Por onde começar
 
@@ -56,7 +51,7 @@ Os serviços conferem o vínculo. A conferência do papel em cada ação ainda p
 | :---: | :--- |
 | A | Casos de uso e repositório em `services/capture`; fila, worker e armazenamento no Compose; tela `new-record-page.tsx` |
 | B | Consumir os eventos em `services/records`; telas de lista e detalhes; WebSocket no gateway para o vídeo |
-| C | Organizações, convites e consulta do vínculo em `services/identity`; reserva e livro-razão em `services/payments`; `organization-page.tsx` |
+| C | Concluída. Veja os [avisos](avisos-frente-c.md) |
 
 Trabalhe em uma branch por entrega pequena. Ao mudar um contrato (evento, rota ou porta), avise as outras frentes e atualize [Decisões do plano](decisoes.md).
 

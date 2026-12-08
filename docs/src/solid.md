@@ -46,7 +46,7 @@ Decidido em 2026-12-07 pelo desenvolvedor. Vale para o código novo de organiza�
 | Aberto/fechado (OCP) | Permissões por papel numa tabela de dados no domínio; efeitos dos eventos consumidos num mapa de tratadores. Papel ou evento novo entra como dado ou tratador, sem mudar o fluxo. |
 | Substituição (LSP) | Toda implementação de uma porta (Prisma, HTTP com opossum ou fake) honra o mesmo contrato: mesmos tipos e mesmo comportamento em erro, como `null` para quem não é membro. |
 | Segregação de interface (ISP) | Uma porta por agregado (`OrganizationRepository`, `MembershipRepository`, `InviteRepository`, `WalletRepository`, `LedgerRepository`, `ReservationRepository`, `MembershipDirectory`, `AccountDirectory`), e cada caso de uso injeta só as que usa. Métodos e `execute` recebem um objeto só com os campos usados, nunca o token inteiro, o request ou a entidade completa, e devolvem tipos próprios. |
-| Inversão de dependência (DIP) | Casos de uso dependem só das portas, classes abstratas em `application/`. Prisma, HTTP, RabbitMQ, opossum e OpenBao ficam em `infrastructure/`, ligados no `app.module.ts` pelo container do Nest. |
+| Inversão de dependência (DIP) | Casos de uso dependem só das portas, classes abstratas em `application/`. Prisma, HTTP, RabbitMQ e opossum ficam em `infrastructure/`, ligados no `app.module.ts` pelo container do Nest. |
 
 ### Interface web
 

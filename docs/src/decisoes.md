@@ -144,6 +144,32 @@ Decidido em 2026-12-03. Entram no escopo os REQ 08 a 13 (incluindo os dois itens
 
 Decidido em 2026-12-07 e ligado à API em 2026-12-08. As telas da frente C (`/organization`, `/invites/accept` com confirmação por botão, seletor de contexto Pessoal/Organização no header e créditos por contexto) chamam a Identidade e Créditos: `web/src/services/organizations.ts` usa as rotas de [Fluxos](fluxos.md#organizações), sem enviar `X-Org-Id` porque elas valem para a conta; os créditos da organização usam as mesmas funções de `web/src/services/credits.ts`, com o `X-Org-Id` do contexto. Os dados simulados e o cartão de desenvolvimento foram removidos. A saída de um membro aparece na interface na próxima busca dos dados da organização, que ficam em cache por até 30 s.
 
+## 24. Frente C: organizações e créditos
+
+Implementada em 2026-12-07 e 2026-12-08 (demandas 1 e 2 e reserva de créditos). O comportamento está em [Fluxos](fluxos.md) e o mapa em [Mapa da arquitetura](arquitetura.md). Decisões do desenvolvedor, além das já registradas no [plano](plano/decisoes.md):
+
+- **Organização:** só tem nome. Cada conta pertence a no máximo uma.
+- **Convite:** o admin escolhe o papel no convite. Convite a e-mail sem conta responde 404 `account_not_found`. O aceite é só pelo link do e-mail, com tela de pré-visualização e botão de confirmar. Reenviar invalida o convite anterior.
+- **Contexto:** seletor global Pessoal/Organização no header. A compra para a organização usa o mesmo formulário de faturamento.
+- **Carteira da organização:** saldo e histórico só para admin e funcionário. Consultor recebe 403 `forbidden`. O nome do comprador é copiado para o pedido (`buyerName`).
+- **Saldos antigos:** sem migração; o banco local foi reiniciado.
+- **Consumo e devolução:** só por evento (`CaptureCompleted` consome; `CaptureFailed` e `CaptureCancelled` devolvem uma vez à carteira original). A detecção de reservas presas (expiração) fica com a frente A (ADR-005); créditos não tem job de expiração.
+- **Rotas internas:** reserva em `POST /internal/v1/credit-reservations` (idempotente por `recordId`) e consulta de vínculo na Identidade, usada por captura, registros e pagamentos.
+- **Disjuntor:** `opossum`, com timeout de 2 s. Não membro recebe 403 `not_member`; Identidade fora do ar, 503 `unavailable`.
+- **Retenção:** 5 anos, configurável. É só um valor registrado; nada o aplica (item 25).
+
+## 25. Limitações da frente C
+
+Itens que as ADRs pedem e esta entrega não cumpre. São decisões do desenvolvedor, não esquecimentos.
+
+| Limitação | ADR afetada | Situação |
+| :--- | :--- | :--- |
+| Cofre de chaves. Uma entrega com OpenBao foi feita e descartada. As credenciais dos serviços ficam em variáveis de ambiente e não há cofre para a chave de assinatura do manifesto. | ADR-001 (item 12), ADR-002 (item 6) | A frente A precisa resolver a assinatura de outra forma ou registrar a limitação. |
+| Expurgo controlado e job de retenção. | ADR-007 (itens 5 e 6), ADR-013 | Fora desta entrega. |
+| Perfil de administrador da plataforma, que aprovaria expurgos. Não existe. | ADR-009 (área administrativa) | Sem o perfil, o expurgo não tem quem aprove. |
+| Testes de integração de isolamento e concorrência, metas de verificação das ADR-012, 013 e 014. Foram verificados à mão no Docker. | ADR-012, ADR-013, ADR-014 | Há testes unitários (`npx vitest run --root <dir>`); falta automatizar a integração. |
+| O livro-razão só de inclusão é garantido apenas pelo código, sem gatilho no banco. | ADR-003 | Limitação aceita. |
+
 ## O que ainda está aberto
 
 | Item em aberto                                                                                      | Quando se resolve                        |

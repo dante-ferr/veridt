@@ -27,6 +27,17 @@ O mono-repo tem só o necessário aos REQ 01 a 05:
 | `services/notification` | Notificação | E-mail de confirmação de cadastro e de recuperação de senha |
 | `services/payments` | Créditos e pagamentos | REQ 05, até a fronteira registrada em [Decisões](decisoes.md) |
 
+Frente C (organizações e créditos), implementada:
+
+| Peça | Onde vive |
+| :--- | :--- |
+| Organizações, vínculos, papéis e convites | `services/identity` |
+| Livro-razão (`ledger_entries`), saldos (`wallet_balances`, por conta ou organização) e reservas | `services/payments` |
+| Rota interna de vínculo (Identidade) e de reserva (`POST /internal/v1/credit-reservations`, em pagamentos) | Só entre serviços, fora do gateway |
+| Adaptadores de vínculo (`HttpMembership`, `HttpMembershipDirectory`), com timeout e disjuntor | `services/capture`, `services/records` e `services/payments` |
+
+Consumo e devolução de créditos saem dos eventos de captura. Regras em [Decisões](decisoes.md), itens 24 e 25.
+
 `services/capture` e `services/records` são esqueletos dos REQ 08 a 13: têm tabela própria e rotas no gateway que autenticam e respondem 501, sem fila. Veja a [base](plano/base.md). Relatórios (REQ 14 e 15) ficam fora.
 
 ## O que dá para executar hoje
