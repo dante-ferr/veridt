@@ -2,6 +2,7 @@ name: veridt
 
 services:
   postgres:
+    restart: unless-stopped
     image: postgres:16
     environment:
       POSTGRES_USER: veridt
@@ -23,6 +24,7 @@ services:
       retries: 30
 
   rabbitmq:
+    restart: unless-stopped
     image: rabbitmq:3.13-alpine
     environment:
       RABBITMQ_DEFAULT_USER: veridt
@@ -33,8 +35,10 @@ services:
       interval: 3s
       timeout: 5s
       retries: 30
+    networks: [default, video]
 
   mailpit:
+    restart: unless-stopped
     image: axllent/mailpit:v1.21
     ports:
       - "8025:8025"
@@ -42,6 +46,7 @@ services:
       TZ: America/Sao_Paulo
 
   identity:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: services/identity/Dockerfile
@@ -51,6 +56,8 @@ services:
       JWT_ISSUER: veridt-identity
       JWT_AUDIENCE: veridt
       IDENTITY_SERVICE_TOKEN: ${IDENTITY_SERVICE_TOKEN:-identity_service_local}
+      NOTIFICATION_SERVICE_TOKEN: ${NOTIFICATION_SERVICE_TOKEN:-notification_service_local}
+      RECORDS_SERVICE_TOKEN: ${RECORDS_SERVICE_TOKEN:-records_service_local}
       COOKIE_SECURE: "false"
       TZ: America/Sao_Paulo
     volumes:
@@ -65,14 +72,18 @@ services:
       interval: 3s
       timeout: 5s
       retries: 40
+    networks: [default, video]
 
   notification:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: services/notification/Dockerfile
     environment:
       DATABASE_URL: postgresql://notification:${NOTIFICATION_DB_PASSWORD:-notification_local}@postgres:5432/veridt?schema=notification
       RABBIT_URL: amqp://veridt:${RABBITMQ_PASSWORD:-veridt_local}@rabbitmq:5672
+      IDENTITY_URL: http://identity:3000
+      NOTIFICATION_SERVICE_TOKEN: ${NOTIFICATION_SERVICE_TOKEN:-notification_service_local}
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
       SMTP_FROM: Veridt <no-reply@localhost>
@@ -95,6 +106,7 @@ services:
       retries: 40
 
   payments:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: services/payments/Dockerfile
@@ -122,11 +134,15 @@ services:
       retries: 40
 
   capture:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: services/capture/Dockerfile
     environment:
       DATABASE_URL: postgresql://capture:${CAPTURE_DB_PASSWORD:-capture_local}@postgres:5432/veridt?schema=capture
+      RABBIT_URL: amqp://veridt:${RABBITMQ_PASSWORD:-veridt_local}@rabbitmq:5672
+      # No evidence is generated yet: concluding is for local development only.
+      CONCLUDE_WITHOUT_EVIDENCE: ${CONCLUDE_WITHOUT_EVIDENCE:-true}
       JWKS_URL: http://identity:3000/v1/keys/jwks
       JWT_ISSUER: veridt-identity
       JWT_AUDIENCE: veridt
@@ -136,6 +152,8 @@ services:
       PAYMENTS_SERVICE_TOKEN: ${PAYMENTS_SERVICE_TOKEN:-payments_service_local}
       TZ: America/Sao_Paulo
     depends_on:
+      rabbitmq:
+        condition: service_healthy
       postgres:
         condition: service_healthy
       identity:
@@ -147,18 +165,23 @@ services:
       retries: 40
 
   records:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: services/records/Dockerfile
     environment:
       DATABASE_URL: postgresql://records:${RECORDS_DB_PASSWORD:-records_local}@postgres:5432/veridt?schema=records
+      RABBIT_URL: amqp://veridt:${RABBITMQ_PASSWORD:-veridt_local}@rabbitmq:5672
+      IDENTITY_URL: http://identity:3000
+      RECORDS_SERVICE_TOKEN: ${RECORDS_SERVICE_TOKEN:-records_service_local}
       JWKS_URL: http://identity:3000/v1/keys/jwks
       JWT_ISSUER: veridt-identity
       JWT_AUDIENCE: veridt
-      IDENTITY_URL: http://identity:3000
       IDENTITY_SERVICE_TOKEN: ${IDENTITY_SERVICE_TOKEN:-identity_service_local}
       TZ: America/Sao_Paulo
     depends_on:
+      rabbitmq:
+        condition: service_healthy
       postgres:
         condition: service_healthy
       identity:
@@ -169,7 +192,38 @@ services:
       timeout: 5s
       retries: 40
 
+  capture-video-worker:
+    build:
+      context: .
+      dockerfile: services/capture-video-worker/Dockerfile
+    environment:
+      RABBIT_URL: amqp://veridt:${RABBITMQ_PASSWORD:-veridt_local}@rabbitmq:5672
+      JWKS_URL: http://identity:3000/v1/keys/jwks
+      JWT_ISSUER: veridt-identity
+      JWT_AUDIENCE: veridt
+      TZ: America/Sao_Paulo
+    # Pool of clean browsers (ADR-004). Each is single use: it exits after a session and starts clean.
+    deploy:
+      replicas: ${VIDEO_WORKERS:-2}
+    restart: unless-stopped
+    tmpfs:
+      - /tmp
+    shm_size: 512mb
+    # No database and no other services (ADR-001).
+    networks: [video]
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      identity:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3010/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
   gateway:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: gateway/Dockerfile
@@ -184,6 +238,7 @@ services:
       JWT_ISSUER: veridt-identity
       JWT_AUDIENCE: veridt
       PORT: "8080"
+      VIDEO_WORKER_URL: http://capture-video-worker:3010
       TZ: America/Sao_Paulo
     depends_on:
       identity:
@@ -199,7 +254,35 @@ services:
       interval: 3s
       timeout: 5s
       retries: 40
+    networks: [default, video]
+
+  # Probes the health endpoints. The video worker is left out: it takes no calls besides the video (ADR-001).
+  blackbox:
+    restart: unless-stopped
+    image: prom/blackbox-exporter:v0.25.0
+    networks: [default]
+
+  prometheus:
+    restart: unless-stopped
+    image: prom/prometheus:v2.55.1
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./infra/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+
+  alertmanager:
+    restart: unless-stopped
+    image: prom/alertmanager:v0.27.0
+    ports:
+      - "127.0.0.1:9093:9093"
+    volumes:
+      - ./infra/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+
 
 volumes:
   postgres-data:
   identity-secrets:
+
+networks:
+  video:

@@ -1,0 +1,105 @@
+openapi: 3.0.3
+info:
+  title: Veridt Capture API
+  version: "1"
+  description: >-
+    Record lifecycle. Reached through the gateway. The live video is a WebSocket at
+    /v1/captures/{id}/session, outside this description.
+servers:
+  - url: /v1
+security:
+  - bearer: []
+paths:
+  /captures:
+    post:
+      summary: Start a record
+      parameters:
+        - $ref: "#/components/parameters/Organization"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, title, url]
+              properties:
+                kind: { type: string, enum: [screenshot, navigation_video] }
+                title: { type: string, minLength: 1, maxLength: 200 }
+                url: { type: string, format: uri, maxLength: 2000 }
+      responses:
+        "201":
+          description: Started
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id: { type: string, format: uuid }
+                  status: { type: string, enum: [queued, in_progress] }
+        "400": { $ref: "#/components/responses/Error" } # invalid_request or blocked_address
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" } # insufficient_balance
+        "501": { $ref: "#/components/responses/Error" } # screenshot is not available yet
+        "503": { $ref: "#/components/responses/Error" } # no_browser or unavailable
+  /captures/{id}:
+    get:
+      summary: Not available yet
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/Organization"
+      responses:
+        "401": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /captures/{id}/conclude:
+    post:
+      summary: Conclude a record in progress (development only while there is no evidence)
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/Organization"
+      responses:
+        "204": { description: Concluded }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" } # not_in_progress
+        "501": { $ref: "#/components/responses/Error" }
+  /captures/{id}/cancel:
+    post:
+      summary: Cancel a record in progress
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/Organization"
+      responses:
+        "204": { description: Cancelled }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" } # not_in_progress
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Organization:
+      name: X-Org-Id
+      in: header
+      required: false
+      description: Absent means the personal context.
+      schema: { type: string }
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error, message]
+            properties:
+              error: { type: string }
+              message: { type: string }

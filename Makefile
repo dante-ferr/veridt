@@ -1,4 +1,4 @@
-.PHONY: help docs-serve test up down logs web-dev dev
+.PHONY: help docs-serve test up down logs web-dev dev test-records load-test
 
 help:
 	@echo "dev         Desenvolvimento local: stack Docker + Vite"
@@ -7,6 +7,8 @@ help:
 	@echo "logs        Acompanha os logs do Compose"
 	@echo "web-dev     Vite em http://localhost:5173 (a stack precisa estar no ar)"
 	@echo "test        Roda npm test"
+	@echo "test-records EMAIL=...  Publica registros de teste para a conta"
+	@echo "load-test   Testes de carga com k6 (a stack precisa estar no ar)"
 	@echo "docs-serve  Livro em http://localhost:3000"
 
 docs-serve:
@@ -32,3 +34,9 @@ web-dev:
 dev:
 	docker compose up --build -d
 	npm run dev -w web
+
+test-records:
+	node scripts/publish-test-records.mjs "$(EMAIL)"
+
+load-test:
+	node scripts/run-load-test.mjs

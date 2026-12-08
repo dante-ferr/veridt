@@ -18,8 +18,30 @@ model RecordView {
   organizationId String?   @map("organization_id")
   startedAt      DateTime  @map("started_at")
   finishedAt     DateTime? @map("finished_at")
+  manifestHash   String?   @map("manifest_hash")
 
   @@index([authorId, startedAt])
   @@index([organizationId, startedAt])
   @@map("record_views")
+}
+
+model ProcessedEvent {
+  id          String   @id
+  processedAt DateTime @map("processed_at")
+
+  @@map("processed_events")
+}
+
+model AuditEntry {
+  id             String   @id
+  actorId        String   @map("actor_id")
+  organizationId String?  @map("organization_id")
+  recordId       String?  @map("record_id")
+  action         String
+  traceId        String   @map("trace_id")
+  detail         Json
+  occurredAt     DateTime @map("occurred_at")
+
+  @@index([recordId])
+  @@map("audit_entries")
 }

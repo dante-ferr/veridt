@@ -21,4 +21,4 @@ A frente C (organizações e créditos) está pronta e testada. Os substitutos `
 
 - [ ] A Identidade publica `AuditEventRecorded` (`actorId`, `organizationId`, `recordId: null`, `action`, `traceId`, `detail` sem dados pessoais) para ações de organização: `organization.created`, `invite.accepted`, `member.role_changed`, `member.removed`. Guarde esses eventos na trilha de auditoria só de inclusão (ADR-002).
 - [ ] Consulta na organização: admin, funcionário e consultor leem a coleção. Use o papel devolvido pelo `HttpMembership` em `services/records`.
-- [ ] Ainda aberto para B: como a notificação obtém o e-mail do autor, que o evento de registro não leva. Veja [Base](base.md#ainda-por-combinar-quando-chegar-a-vez).
+- [ ] A rota de contato da Identidade aceita as credenciais da notificação e dos registros e também a credencial geral da Identidade, que os Créditos usam para o nome do comprador. Não remova essa última.

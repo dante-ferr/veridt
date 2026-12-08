@@ -16,6 +16,7 @@ const emailEventTypes = emailEvent.options.map((option) => option.shape.type.val
 export class EventConsumer implements OnModuleDestroy {
   private connection: ChannelModel | null = null
   private stopped = false
+  consuming = false
 
   constructor(
     private readonly prisma: PrismaService,
@@ -51,8 +52,12 @@ export class EventConsumer implements OnModuleDestroy {
         .connect(this.config.rabbitUrl)
         .then(async (connection) => {
           this.connection = connection
-          connection.on('close', () => resolve())
-          connection.on('error', () => resolve())
+          const lost = () => {
+            this.consuming = false
+            resolve()
+          }
+          connection.on('close', lost)
+          connection.on('error', lost)
           const channel = await connection.createChannel()
           await channel.assertExchange(exchange, 'topic', { durable: true })
           await channel.assertQueue(deadLetter, { durable: true })
@@ -69,6 +74,7 @@ export class EventConsumer implements OnModuleDestroy {
               console.log(JSON.stringify({ msg: 'delivery_failed', type: error instanceof Error ? error.name : 'error' }))
             })
           })
+          this.consuming = true
         })
         .catch(reject)
     })

@@ -38,7 +38,7 @@ Frente C (organizações e créditos), implementada:
 
 Consumo e devolução de créditos saem dos eventos de captura. Regras em [Decisões](decisoes.md), itens 24 e 25.
 
-`services/capture` e `services/records` são esqueletos dos REQ 08 a 13: têm tabela própria e rotas no gateway que autenticam e respondem 501, sem fila. Veja a [base](plano/base.md). Relatórios (REQ 14 e 15) ficam fora.
+`services/records` consome os eventos de registro (fila `records.views`) e responde a lista e os detalhes (REQ 12 e 13) e grava a trilha de auditoria. `services/capture-video-worker` roda o navegador do vídeo ao vivo, sem acesso ao banco. `services/capture` cuida do ciclo do vídeo (iniciar, concluir, cancelar, falhar); a captura de tela responde 501. Veja a [base](plano/base.md). O Prometheus acompanha endereços, filas e erros (veja [Decisões do plano](plano/decisoes.md)). Relatórios (REQ 14 e 15) ficam fora.
 
 ## O que dá para executar hoje
 

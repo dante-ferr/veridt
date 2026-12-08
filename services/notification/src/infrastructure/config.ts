@@ -2,6 +2,8 @@ export class Config {
   constructor(
     readonly databaseUrl: string,
     readonly rabbitUrl: string,
+    readonly identityUrl: string,
+    readonly serviceToken: string,
     readonly smtpHost: string,
     readonly smtpPort: number,
     readonly smtpFrom: string,
@@ -15,6 +17,8 @@ export class Config {
     return new Config(
       required('DATABASE_URL'),
       required('RABBIT_URL'),
+      required('IDENTITY_URL'),
+      required('NOTIFICATION_SERVICE_TOKEN'),
       process.env.SMTP_HOST ?? 'mailpit',
       Number(process.env.SMTP_PORT ?? '1025'),
       process.env.SMTP_FROM ?? 'Veridt <no-reply@localhost>',

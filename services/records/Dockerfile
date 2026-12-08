@@ -10,6 +10,7 @@ COPY services/identity/package.json services/identity/
 COPY services/notification/package.json services/notification/
 COPY services/payments/package.json services/payments/
 COPY services/capture/package.json services/capture/
+COPY services/capture-video-worker/package.json services/capture-video-worker/
 COPY services/records/package.json services/records/
 COPY gateway/package.json gateway/
 COPY web/package.json web/

@@ -35,13 +35,17 @@ export const router = createBrowserRouter([
     middleware: [requireSession],
   },
   {
+    path: "/records/:id/session",
+    element: <VideoSessionPage />,
+    middleware: [requireSession],
+  },
+  {
     element: <AppLayout />,
     middleware: [requireSession],
     children: [
       { path: "/records", element: <RecordsPage /> },
       { path: "/records/new", element: <NewRecordPage /> },
       { path: "/records/:id", element: <RecordDetailPage /> },
-      { path: "/records/:id/session", element: <VideoSessionPage /> },
       { path: "/organization", element: <OrganizationPage /> },
       { path: "/credits", element: <CreditsPage /> },
       { path: "/credits/billing", element: <BillingPage /> },
