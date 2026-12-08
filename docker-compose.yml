@@ -195,7 +195,9 @@ services:
       JWT_ISSUER: veridt-identity
       JWT_AUDIENCE: veridt
       TZ: America/Sao_Paulo
-    # Single use: it exits after a session and starts clean.
+    # Pool of clean browsers (ADR-004). Each is single use: it exits after a session and starts clean.
+    deploy:
+      replicas: ${VIDEO_WORKERS:-2}
     restart: unless-stopped
     tmpfs:
       - /tmp

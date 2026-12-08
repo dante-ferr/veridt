@@ -39,7 +39,7 @@ Cada execução acrescenta outros cinco e envia o e-mail de conclusão de um del
 
 ## Testar a navegação ao vivo
 
-Em **Novo registro**, escolha o vídeo, informe um endereço público e um título. A sessão abre na hora, com **Cancelar** e **Concluir gravação**. Há um navegador só: uma sessão por vez.
+Em **Novo registro**, escolha o vídeo, informe um endereço público e um título. A sessão abre na hora, com **Cancelar** e **Concluir gravação**. São dois navegadores: até duas sessões ao mesmo tempo.
 
 ## O que está pronto
 

@@ -1,3 +1,4 @@
+import { lookup } from 'node:dns/promises'
 import type { Server } from 'node:http'
 import { WebSocket, WebSocketServer } from 'ws'
 
@@ -31,20 +32,48 @@ function relay(client: WebSocket, target: URL, verify: (token: string) => Promis
     client.on('message', keep)
     Promise.resolve()
       .then(() => verify(String((JSON.parse(first) as { token?: unknown }).token)))
-      .then(() => {
-        if (client.readyState !== WebSocket.OPEN) return
-        const upstream = new WebSocket(target, { handshakeTimeout: 5000 })
-        upstream.on('open', () => {
+      .then(
+        async () => {
+          const upstream = await findHolder(target)
+          if (typeof upstream === 'string') return refuse(upstream)
+          if (client.readyState !== WebSocket.OPEN) return upstream.close()
           client.off('message', keep)
           upstream.send(first)
           for (const message of pending) upstream.send(message)
           client.on('message', (data) => upstream.send(data.toString()))
-        })
-        upstream.on('message', (data) => client.send(data.toString()))
-        upstream.on('close', () => client.close())
-        upstream.on('error', () => refuse('unavailable'))
-        client.on('close', () => upstream.close())
-      })
-      .catch(() => refuse('unauthenticated'))
+          upstream.on('message', (data) => client.send(data.toString()))
+          upstream.on('close', () => client.close())
+          client.on('close', () => upstream.close())
+        },
+        () => refuse('unauthenticated'),
+      )
+      .catch(() => refuse('unavailable'))
+  })
+}
+
+// The service name resolves to every worker of the pool, and only the one holding the record accepts.
+async function findHolder(target: URL): Promise<WebSocket | 'not_found' | 'unavailable'> {
+  const addresses = await lookup(target.hostname, { all: true, family: 4 })
+  let reached = false
+  for (const { address } of addresses) {
+    const url = new URL(target)
+    url.hostname = address
+    const result = await open(url)
+    if (result instanceof WebSocket) return result
+    reached ||= result === 'refused'
+  }
+  return reached ? 'not_found' : 'unavailable'
+}
+
+function open(url: URL): Promise<WebSocket | 'refused' | 'unreachable'> {
+  return new Promise((resolve) => {
+    const socket = new WebSocket(url, { handshakeTimeout: 2000 })
+    socket.once('open', () => resolve(socket))
+    socket.once('unexpected-response', () => {
+      socket.terminate()
+      resolve('refused')
+    })
+    // Stays attached, so a later failure does not crash the gateway.
+    socket.on('error', () => resolve('unreachable'))
   })
 }

@@ -1,4 +1,4 @@
-// Start of capture (ADR-010). One at a time: there is a single video browser.
+// Start of capture (ADR-010). One at a time: the pool has few video browsers.
 import { check, sleep } from 'k6'
 import http from 'k6/http'
 

@@ -118,7 +118,9 @@ Todas levam o access token e, pela organização, o `X-Org-Id`. Os erros usam o 
 | Ponto | Como está |
 | :--- | :--- |
 | Início | A captura pede um navegador ao worker pela fila, reserva o crédito e cria o registro |
-| Uso único | Uma sessão por vez, uma instância; ao terminar, o processo sai e o contêiner reinicia com `/tmp` limpo |
+| Pool (ADR-004) | Dois workers no Compose (`VIDEO_WORKERS` muda o número), já iniciados. É o limite de sessões simultâneas; sem um livre, o início responde 503 |
+| Uso único | Uma sessão por worker; ao terminar, o processo sai e o contêiner reinicia com `/tmp` limpo |
+| Sessão no pool | O gateway tenta cada endereço do nome `capture-video-worker`; só o worker que tem o registro aceita a conexão |
 | Limite | 15 minutos por sessão |
 | Auditoria | `clicked`, `typed`, `scrolled`, `navigated` (sem a consulta do endereço), `went_back` e `reloaded` |
 | Ponteiro | Movimento, botão apertado e solto são repassados (hover, cursor, seleção por arrasto, clique duplo). O movimento não entra na auditoria |
@@ -126,7 +128,7 @@ Todas levam o access token e, pela organização, o `X-Org-Id`. Os erros usam o 
 | Gravação | Não grava arquivo; depende do gerador de evidência |
 | Áudio | Não há: o screencast envia só imagens, e o `recordVideo` do Playwright também não grava som. O PDF e a arquitetura de referência não citam áudio |
 
-**Limitações antes da entrega:** o bloqueio de endereços internos é feito por requisição e não cobre redirecionamentos nem troca de DNS; a rede separada ainda alcança gateway, Identidade e RabbitMQ, com a credencial geral da fila. O isolamento completo da ADR-001 é da frente A. O pool com várias instâncias (ADR-004) também falta.
+**Limitações antes da entrega:** o bloqueio de endereços internos é feito por requisição e não cobre redirecionamentos nem troca de DNS; a rede separada ainda alcança gateway, Identidade e RabbitMQ, com a credencial geral da fila. O isolamento completo da ADR-001 é da frente A. Os workers também alcançam uns aos outros nessa rede.
 
 ### Captura e worker
 
@@ -172,7 +174,7 @@ Medido na máquina de desenvolvimento, com uma instância de cada serviço, pouc
 
 **Achados:**
 
-- O worker de vídeo fica pelo menos 11 s no ar antes de sair: o Docker dobra a espera de quem vive menos de 10 s, e sessões curtas atrasavam cada vez mais a volta. Depois de uma sessão curta, o navegador demora até cerca de 13 s para voltar.
+- O worker de vídeo fica pelo menos 11 s no ar antes de sair: o Docker dobra a espera de quem vive menos de 10 s, e sessões curtas atrasavam cada vez mais a volta. Depois de uma sessão curta, o navegador usado demora até cerca de 13 s para voltar.
 - O login leva cerca de 20 ms; a ADR-010 pede o hash de senha calibrado para 250 a 500 ms. É da Identidade e não foi alterado.
 - O limite de tentativas do gateway usa o `X-Forwarded-For` enviado pelo cliente, então pode ser contornado. O teste de carga se aproveita disso. É da base comum e não foi alterado.
 

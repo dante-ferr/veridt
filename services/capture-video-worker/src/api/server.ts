@@ -1,4 +1,4 @@
-import { createServer } from 'node:http'
+import { createServer, type IncomingMessage } from 'node:http'
 import { WebSocketServer, type WebSocket } from 'ws'
 import type { VideoSession } from '../application/video-session'
 import { parseCommand } from '../domain/command'
@@ -13,7 +13,15 @@ export function buildServer({ verify, current }: ServerOptions) {
     response.writeHead(request.url === '/health' ? 200 : 404).end()
   })
 
-  const sockets = new WebSocketServer({ server, maxPayload: 16_384 })
+  const sockets = new WebSocketServer({
+    server,
+    maxPayload: 16_384,
+    // Refused before opening, so the gateway can try the next worker of the pool.
+    verifyClient: ({ req }: { req: IncomingMessage }) => {
+      const recordId = current()?.info.recordId
+      return recordId !== undefined && req.url === `/sessions/${recordId}`
+    },
+  })
   sockets.on('connection', (socket, request) => {
     const recordId = /^\/sessions\/([0-9a-f-]{36})$/.exec(request.url ?? '')?.[1]
     const timeout = setTimeout(() => socket.close(), 5000)
