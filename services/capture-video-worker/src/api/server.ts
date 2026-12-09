@@ -4,11 +4,12 @@ import type { VideoSession } from '../application/video-session'
 import { parseCommand } from '../domain/command'
 
 export type ServerOptions = {
-  verify: (token: string) => Promise<{ sub: string }>
   current: () => VideoSession | null
+  // The gateway checks the token and tells the worker who was verified; only gateways may call.
+  isGateway: (address: string | undefined) => Promise<boolean>
 }
 
-export function buildServer({ verify, current }: ServerOptions) {
+export function buildServer({ current, isGateway }: ServerOptions) {
   const server = createServer((request, response) => {
     response.writeHead(request.url === '/health' ? 200 : 404).end()
   })
@@ -17,25 +18,22 @@ export function buildServer({ verify, current }: ServerOptions) {
     server,
     maxPayload: 16_384,
     // Refused before opening, so the gateway can try the next worker of the pool.
-    verifyClient: ({ req }: { req: IncomingMessage }) => {
-      const recordId = current()?.info.recordId
-      return recordId !== undefined && req.url === `/sessions/${recordId}`
+    verifyClient: ({ req }: { req: IncomingMessage }, accept: (allowed: boolean) => void) => {
+      const session = current()
+      const holds = session !== null && req.url === `/sessions/${session.info.recordId}`
+      // Another owner's session is reported as missing.
+      const owner = session?.info.accountId === req.headers['x-verified-account']
+      if (!holds || !owner) return accept(false)
+      isGateway(req.socket.remoteAddress).then(accept, () => accept(false))
     },
   })
-  sockets.on('connection', (socket, request) => {
-    const recordId = /^\/sessions\/([0-9a-f-]{36})$/.exec(request.url ?? '')?.[1]
-    const timeout = setTimeout(() => socket.close(), 5000)
-    socket.once('message', (raw) => {
-      clearTimeout(timeout)
-      attach(socket, recordId, raw.toString()).catch(() => refuse(socket, 'unauthenticated'))
-    })
+  sockets.on('connection', (socket) => {
+    attach(socket).catch(() => refuse(socket, 'unavailable'))
   })
 
-  async function attach(socket: WebSocket, recordId: string | undefined, first: string): Promise<void> {
-    const { sub } = await verify(String((JSON.parse(first) as { token?: unknown }).token))
+  async function attach(socket: WebSocket): Promise<void> {
     const session = current()
-    // Another owner's session is reported as missing.
-    if (!session || session.info.recordId !== recordId || session.info.accountId !== sub) return refuse(socket, 'not_found')
+    if (!session) return refuse(socket, 'not_found')
     const connected = session.connect({
       frame: (frame, pages) => send(socket, { type: 'frame', ...frame, pages }),
       end: (reason) => refuse(socket, reason),

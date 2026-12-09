@@ -112,7 +112,7 @@ services:
       interval: 3s
       timeout: 5s
       retries: 40
-    networks: [default, video]
+    networks: [default]
 
   notification:
     restart: unless-stopped
@@ -252,9 +252,7 @@ services:
       dockerfile: services/capture-video-worker/Dockerfile
     environment:
       RABBIT_URL: amqp://veridt:${RABBITMQ_PASSWORD:-veridt_local}@rabbitmq:5672
-      JWKS_URL: http://identity:3000/v1/keys/jwks
-      JWT_ISSUER: veridt-identity
-      JWT_AUDIENCE: veridt
+      GATEWAY_HOST: gateway
       S3_ENDPOINT: http://minio:9000
       S3_REGION: ${S3_REGION:-us-east-1}
       S3_BUCKET: ${EVIDENCE_BUCKET:-veridt-evidence}
@@ -268,12 +266,12 @@ services:
     tmpfs:
       - /tmp
     shm_size: 512mb
-    # No database and no other services (ADR-001).
+    # Reaches only the broker and the storage, and only the gateway calls it (ADR-001).
+    # Without raw sockets a compromised browser cannot pose as the gateway.
+    cap_drop: [NET_RAW]
     networks: [video]
     depends_on:
       rabbitmq:
-        condition: service_healthy
-      identity:
         condition: service_healthy
       minio:
         condition: service_healthy
