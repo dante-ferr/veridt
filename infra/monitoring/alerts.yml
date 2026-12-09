@@ -45,3 +45,10 @@ groups:
         labels: { severity: critical }
         annotations:
           summary: "Nenhum navegador de vídeo disponível"
+      # Evidence is stamped with the host clock, shared by the containers and the workers (ADR-002).
+      - alert: ClockDrift
+        expr: abs(node_timex_offset_seconds) > 0.5 or node_timex_sync_status == 0
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Relógio do servidor fora de sincronia"

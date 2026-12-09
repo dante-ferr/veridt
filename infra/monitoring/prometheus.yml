@@ -36,6 +36,10 @@ scrape_configs:
     static_configs:
       - targets: [rabbitmq:15692]
 
+  - job_name: clock
+    static_configs:
+      - targets: [node-exporter:9100]
+
   # One target per instance of the gateway.
   - job_name: gateway
     dns_sd_configs:

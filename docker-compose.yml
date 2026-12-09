@@ -433,6 +433,12 @@ services:
       - ./infra/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./infra/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
 
+  # Only the kernel clock state is read, to alert on drift (ADR-002).
+  node-exporter:
+    restart: unless-stopped
+    image: prom/node-exporter:v1.8.2
+    command: ["--collector.disable-defaults", "--collector.timex"]
+
   alertmanager:
     restart: unless-stopped
     image: prom/alertmanager:v0.27.0
