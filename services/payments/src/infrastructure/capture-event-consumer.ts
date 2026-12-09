@@ -12,6 +12,7 @@ const maxAttempts = 4
 @Injectable()
 export class CaptureEventConsumer implements OnModuleDestroy {
   private connection: ChannelModel | null = null
+  consuming = false
   private stopped = false
 
   constructor(
@@ -47,8 +48,12 @@ export class CaptureEventConsumer implements OnModuleDestroy {
         .connect(this.config.rabbitUrl)
         .then(async (connection) => {
           this.connection = connection
-          connection.on('close', () => resolve())
-          connection.on('error', () => resolve())
+          const lost = () => {
+            this.consuming = false
+            resolve()
+          }
+          connection.on('close', lost)
+          connection.on('error', lost)
           const channel = await connection.createChannel()
           await channel.assertExchange(exchange, 'topic', { durable: true })
           await channel.assertQueue(deadLetter, { durable: true })
@@ -65,6 +70,7 @@ export class CaptureEventConsumer implements OnModuleDestroy {
               console.log(JSON.stringify({ msg: 'delivery_failed', type: error instanceof Error ? error.name : 'error' }))
             })
           })
+          this.consuming = true
         })
         .catch(reject)
     })

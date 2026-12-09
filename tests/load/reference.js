@@ -28,10 +28,8 @@ export const options = {
 let token
 
 function signIn() {
-  // The gateway limits sign-ins per address, so each virtual user gets its own.
-  const id = exec.vu.idInTest
   const response = http.post(`${base}/sessions`, JSON.stringify({ email: __ENV.EMAIL, password: __ENV.PASSWORD }), {
-    headers: { 'content-type': 'application/json', 'x-forwarded-for': `10.1.${Math.floor(id / 250)}.${id % 250}` },
+    headers: { 'content-type': 'application/json' },
     tags: { name: 'login' },
   })
   check(response, { 'signed in': (r) => r.status === 200 })

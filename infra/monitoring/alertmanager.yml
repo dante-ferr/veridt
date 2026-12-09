@@ -1,6 +1,16 @@
-# No destination yet: alerts are only seen on the Alertmanager page.
+# Alerts go by e-mail. Locally they land in Mailpit (http://localhost:8025); in production, replace smarthost
+# (and add auth_username and auth_password) and the address in "to" with the team's.
+global:
+  smtp_smarthost: mailpit:1025
+  smtp_from: alertas@veridt.local
+  smtp_require_tls: false
 route:
-  receiver: none
+  receiver: team
   group_by: [alertname]
+  group_wait: 30s
+  repeat_interval: 4h
 receivers:
-  - name: none
+  - name: team
+    email_configs:
+      - to: equipe@veridt.local
+        send_resolved: true

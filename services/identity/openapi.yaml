@@ -1,0 +1,282 @@
+openapi: 3.0.3
+info:
+  title: Veridt Identity API
+  version: "1"
+  description: >-
+    Accounts, sessions, password recovery, organizations, members and invites. Reached through the gateway.
+    The routes under /internal are for other services and are not part of this contract.
+servers:
+  - url: /v1
+security:
+  - bearer: []
+paths:
+  /accounts:
+    post:
+      summary: Register a lawyer or common user. A confirmation e-mail follows.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [profile, fullName, email, cpf, password, passwordConfirmation, acceptedTerms]
+              properties:
+                profile: { type: string, enum: [lawyer, common_user] }
+                fullName: { type: string }
+                email: { type: string }
+                cpf: { type: string }
+                oab: { type: string, description: Required for lawyers }
+                password: { type: string }
+                passwordConfirmation: { type: string }
+                acceptedTerms: { type: boolean }
+      responses:
+        "201": { description: Account created }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /accounts/confirmation:
+    post:
+      summary: Confirm the e-mail with the token that was mailed
+      security: []
+      requestBody: { $ref: "#/components/requestBodies/Token" }
+      responses:
+        "200": { description: E-mail confirmed }
+        "400": { $ref: "#/components/responses/Error" }
+  /sessions:
+    post:
+      summary: Sign in. The refresh token comes back in an HttpOnly cookie.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: Signed in
+          headers:
+            Set-Cookie: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /sessions/refresh:
+    post:
+      summary: New access token from the refresh cookie
+      security: []
+      responses:
+        "200":
+          description: Refreshed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "401": { $ref: "#/components/responses/Error" }
+  /sessions/logout:
+    post:
+      summary: Sign out and clear the refresh cookie
+      security: []
+      responses:
+        "204": { description: Signed out }
+  /password-recoveries:
+    post:
+      summary: Ask for a reset link. The answer is the same whether or not the e-mail exists.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string }
+      responses:
+        "202": { description: Accepted }
+        "429": { $ref: "#/components/responses/Error" }
+  /password-resets:
+    post:
+      summary: Set a new password with the mailed token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password, passwordConfirmation]
+              properties:
+                token: { type: string }
+                password: { type: string }
+                passwordConfirmation: { type: string }
+      responses:
+        "200": { description: Password changed }
+        "400": { $ref: "#/components/responses/Error" }
+  /me:
+    get:
+      summary: The signed-in account
+      responses:
+        "200":
+          description: Account
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, fullName, email, profile, emailConfirmed]
+                properties:
+                  id: { type: string, format: uuid }
+                  fullName: { type: string }
+                  email: { type: string }
+                  profile: { type: string, enum: [lawyer, common_user] }
+                  emailConfirmed: { type: boolean }
+        "401": { $ref: "#/components/responses/Error" }
+  /keys/jwks:
+    get:
+      summary: Public key that signs access tokens (JWKS)
+      security: []
+      responses:
+        "200": { description: JWK Set }
+  /organizations:
+    post:
+      summary: Create the organization of the signed-in lawyer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        "201": { description: Created }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /organizations/me:
+    get:
+      summary: The organization the signed-in account belongs to
+      responses:
+        "200": { description: Organization and the caller's role }
+        "404": { $ref: "#/components/responses/Error" }
+  /organizations/me/members:
+    get:
+      summary: Members of the organization
+      responses:
+        "200": { description: Members }
+  /organizations/me/members/{accountId}:
+    parameters:
+      - { name: accountId, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      summary: Change a member's role
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role: { type: string }
+      responses:
+        "200": { description: Role changed }
+        "403": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Remove a member
+      responses:
+        "204": { description: Removed }
+        "403": { $ref: "#/components/responses/Error" }
+  /organizations/me/invites:
+    get:
+      summary: Pending invites
+      responses:
+        "200": { description: Invites }
+    post:
+      summary: Invite someone by e-mail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, role]
+              properties:
+                email: { type: string }
+                role: { type: string }
+      responses:
+        "201": { description: Invite created }
+        "403": { $ref: "#/components/responses/Error" }
+  /organizations/me/invites/{id}/resend:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Send the invite e-mail again
+      responses:
+        "200": { description: Sent }
+  /organizations/me/invites/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      summary: Cancel an invite
+      responses:
+        "204": { description: Cancelled }
+  /invites/preview:
+    get:
+      summary: What an invite token is for
+      parameters:
+        - { name: token, in: query, schema: { type: string } }
+      responses:
+        "200": { description: Invite summary }
+        "404": { $ref: "#/components/responses/Error" }
+  /invites/accept:
+    post:
+      summary: Accept an invite
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+      responses:
+        "200": { description: Joined }
+        "404": { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  requestBodies:
+    Token:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [token]
+            properties:
+              token: { type: string }
+  schemas:
+    Session:
+      type: object
+      required: [accessToken]
+      properties:
+        accessToken: { type: string }
+        expiresAt: { type: string, format: date-time }
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error: { type: string }
+        message: { type: string }
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }

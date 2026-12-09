@@ -5,7 +5,7 @@ import { WebSocket, WebSocketServer } from 'ws'
 const path = /^\/v1\/captures\/([0-9a-f-]{36})\/session$/
 
 // The token arrives in the first message, never in the address.
-export function attachVideoProxy(server: Server, workerUrl: string, verify: (token: string) => Promise<unknown>): void {
+export function attachVideoProxy(server: Server, workerUrl: string, verify: (token: string) => Promise<{ sub: string }>): void {
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 16_384 })
   server.on('upgrade', (request, socket, head) => {
     const recordId = path.exec(request.url ?? '')?.[1]
@@ -17,7 +17,7 @@ export function attachVideoProxy(server: Server, workerUrl: string, verify: (tok
   })
 }
 
-function relay(client: WebSocket, target: URL, verify: (token: string) => Promise<unknown>): void {
+function relay(client: WebSocket, target: URL, verify: (token: string) => Promise<{ sub: string }>): void {
   target.protocol = 'ws:'
   const refuse = (reason: string) => {
     client.send(JSON.stringify({ type: 'end', reason }))
@@ -33,12 +33,12 @@ function relay(client: WebSocket, target: URL, verify: (token: string) => Promis
     Promise.resolve()
       .then(() => verify(String((JSON.parse(first) as { token?: unknown }).token)))
       .then(
-        async () => {
-          const upstream = await findHolder(target)
+        async ({ sub }) => {
+          const upstream = await findHolder(target, sub)
           if (typeof upstream === 'string') return refuse(upstream)
           if (client.readyState !== WebSocket.OPEN) return upstream.close()
           client.off('message', keep)
-          upstream.send(first)
+          // The token stays here; the worker is told who was verified.
           for (const message of pending) upstream.send(message)
           client.on('message', (data) => upstream.send(data.toString()))
           upstream.on('message', (data) => client.send(data.toString()))
@@ -52,22 +52,22 @@ function relay(client: WebSocket, target: URL, verify: (token: string) => Promis
 }
 
 // The service name resolves to every worker of the pool, and only the one holding the record accepts.
-async function findHolder(target: URL): Promise<WebSocket | 'not_found' | 'unavailable'> {
+async function findHolder(target: URL, account: string): Promise<WebSocket | 'not_found' | 'unavailable'> {
   const addresses = await lookup(target.hostname, { all: true, family: 4 })
   let reached = false
   for (const { address } of addresses) {
     const url = new URL(target)
     url.hostname = address
-    const result = await open(url)
+    const result = await open(url, account)
     if (result instanceof WebSocket) return result
     reached ||= result === 'refused'
   }
   return reached ? 'not_found' : 'unavailable'
 }
 
-function open(url: URL): Promise<WebSocket | 'refused' | 'unreachable'> {
+function open(url: URL, account: string): Promise<WebSocket | 'refused' | 'unreachable'> {
   return new Promise((resolve) => {
-    const socket = new WebSocket(url, { handshakeTimeout: 2000 })
+    const socket = new WebSocket(url, { handshakeTimeout: 2000, headers: { 'x-verified-account': account } })
     socket.once('open', () => resolve(socket))
     socket.once('unexpected-response', () => {
       socket.terminate()

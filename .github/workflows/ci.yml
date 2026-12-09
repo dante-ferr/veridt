@@ -1,0 +1,20 @@
+name: ci
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Unit tests and the API contract tests (OpenAPI against the gateway and the controllers, ADR-008).
+      - run: npm test
+      - run: npm run build
+      - run: docker compose config -q

@@ -1,9 +1,9 @@
 import { rm } from 'node:fs/promises'
-import { remoteJwks, verifyAccessToken } from '@veridt/auth'
 import { buildServer } from './api/server'
 import { FinalizeVideoEvidence } from './application/finalize-video-evidence'
 import type { RecordedVideo } from './application/ports'
 import { VideoSession, type EndReason, type SessionInfo } from './application/video-session'
+import { gatewayCheck } from './infrastructure/gateway-addresses'
 import { PlaywrightBrowser } from './infrastructure/playwright-browser'
 import { takeOneRequest } from './infrastructure/rabbit-control'
 import { RabbitEvents } from './infrastructure/rabbit-events'
@@ -13,9 +13,6 @@ const sessionLimitMs = 15 * 60_000
 // Docker doubles the restart delay of a container that lived under 10 s.
 const minimumLifeMs = 11_000
 
-const keys = remoteJwks(required('JWKS_URL'))
-const issuer = process.env.JWT_ISSUER ?? 'veridt-identity'
-const audience = process.env.JWT_AUDIENCE ?? 'veridt'
 const rabbitUrl = required('RABBIT_URL')
 const events = new RabbitEvents(rabbitUrl)
 const uploader = new S3VideoUploader({
@@ -79,8 +76,8 @@ async function openSession(info: SessionInfo): Promise<void> {
 }
 
 buildServer({
-  verify: (token) => verifyAccessToken(token, keys, { issuer, audience }),
   current: () => session,
+  isGateway: gatewayCheck(process.env.GATEWAY_HOST ?? 'gateway'),
 }).listen(3010, '0.0.0.0', () => console.log(JSON.stringify({ msg: 'service_ready', service: 'capture-video-worker' })))
 
 takeOneRequest(rabbitUrl, {
