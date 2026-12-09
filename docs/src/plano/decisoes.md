@@ -149,7 +149,7 @@ O worker só aceita de fora a transmissão (ADR-001), então a captura fala com 
 | Sem navegador livre ou reserva fora | 503 |
 | Captura de tela | 501 (frente A) |
 
-Concluir e cancelar valem só para o autor, no mesmo contexto: 204, 404 ou 409 `not_in_progress`. Vídeo `in_progress` há mais de 20 minutos é dado como falho (ADR-005). Os eventos saem por outbox.
+Concluir e cancelar valem só para o autor, no mesmo contexto: 204, 404 ou 409 `not_in_progress`. Vídeo `in_progress` há mais de 60 minutos é dado como falho (ADR-005); o prazo é configurável por `CAPTURE_VIDEO_IN_PROGRESS_TTL_MS`. Os eventos saem por outbox.
 
 **Limitação:** a regra de endereço público está repetida na captura e no worker, porque serviços não se importam.
 
@@ -170,13 +170,12 @@ k6 em contêiner, decidido pelo desenvolvedor em 2026-12-05. Com o projeto no ar
 
 Em 2026-12-09, com duas instâncias de gateway e de identidade, o hash de senha de cerca de 250 ms e o site pelo nginx: login 600 ms, listagem 7 ms, detalhes 8 ms e início de vídeo 206 ms.
 
-Medido na máquina de desenvolvimento, com poucos registros. Não vale como medida de produção. Relatório, zip e captura de tela não existem ainda.
+Medido na máquina de desenvolvimento, com poucos registros. Não vale como medida de produção. Relatório e zip não existem ainda, e a captura de tela não tem cenário de carga.
 
 **Achados:**
 
 - O worker de vídeo fica pelo menos 11 s no ar antes de sair: o Docker dobra a espera de quem vive menos de 10 s, e sessões curtas atrasavam cada vez mais a volta. Depois de uma sessão curta, o navegador usado demora até cerca de 13 s para voltar.
-- O login leva cerca de 20 ms; a ADR-010 pede o hash de senha calibrado para 250 a 500 ms. É da Identidade e não foi alterado.
-- O limite de tentativas do gateway usa o `X-Forwarded-For` enviado pelo cliente, então pode ser contornado. O teste de carga se aproveita disso. É da base comum e não foi alterado.
+- Resolvidos em 2026-12-09: o login levava cerca de 20 ms, abaixo dos 250 a 500 ms que a ADR-010 pede para o hash de senha, e o limite de tentativas do gateway podia ser contornado com o `X-Forwarded-For` enviado pelo cliente.
 
 ## Monitoramento
 
