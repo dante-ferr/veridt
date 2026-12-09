@@ -20,11 +20,11 @@ import { Config } from './config'
 import { digest, decrypt, encrypt, opaqueToken } from './crypto'
 import { PrismaService } from './prisma.service'
 
-// About 300 to 400 ms per check on a modern core, as ADR-010 asks. Older hashes keep their own settings.
+// About 250 ms per check on a modern core, as ADR-010 asks. Older hashes keep their own settings.
 const argonOptions = {
   type: argon2.argon2id,
   memoryCost: Number(process.env.ARGON_MEMORY_KIB ?? 131072),
-  timeCost: Number(process.env.ARGON_TIME_COST ?? 6),
+  timeCost: Number(process.env.ARGON_TIME_COST ?? 4),
   parallelism: 1,
 }
 const keyId = 'identity-ed25519'
