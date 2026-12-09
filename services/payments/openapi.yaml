@@ -1,0 +1,120 @@
+openapi: 3.0.3
+info:
+  title: Veridt Payments API
+  version: "1"
+  description: >-
+    Credit packages, balance and orders. Reached through the gateway. The routes under /internal are for other
+    services and are not part of this contract. An order stays billing_recorded: there is no payment yet.
+servers:
+  - url: /v1
+security:
+  - bearer: []
+paths:
+  /credit-packages:
+    get:
+      summary: Packages that can be bought
+      responses:
+        "200":
+          description: Packages
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        credits: { type: integer }
+                        priceCents: { type: integer }
+        "401": { $ref: "#/components/responses/Error" }
+  /credits/balance:
+    get:
+      summary: Balance of the wallet (the organization's, when X-Org-Id is sent)
+      parameters:
+        - { $ref: "#/components/parameters/OrgId" }
+      responses:
+        "200":
+          description: Balance
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [available]
+                properties:
+                  available: { type: integer }
+        "401": { $ref: "#/components/responses/Error" }
+  /credit-orders:
+    get:
+      summary: Orders of the wallet
+      parameters:
+        - { $ref: "#/components/parameters/OrgId" }
+      responses:
+        "200": { description: Orders }
+        "401": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Record billing data and credit the balance
+      parameters:
+        - { $ref: "#/components/parameters/OrgId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [packageId, billing]
+              properties:
+                packageId: { type: string, format: uuid }
+                billing:
+                  type: object
+                  required: [fullName, email, phone, cpf, postalCode, street, number, district, city, state]
+                  properties:
+                    fullName: { type: string }
+                    email: { type: string }
+                    phone: { type: string }
+                    cpf: { type: string }
+                    postalCode: { type: string }
+                    street: { type: string }
+                    number: { type: string }
+                    complement: { type: string }
+                    district: { type: string }
+                    city: { type: string }
+                    state: { type: string }
+      responses:
+        "201": { description: Order recorded }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+  /credit-orders/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { $ref: "#/components/parameters/OrgId" }
+    get:
+      summary: One order
+      responses:
+        "200": { description: Order }
+        "404": { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  parameters:
+    OrgId:
+      name: X-Org-Id
+      in: header
+      required: false
+      schema: { type: string, format: uuid }
+  schemas:
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error: { type: string }
+        message: { type: string }
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
