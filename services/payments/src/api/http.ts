@@ -10,6 +10,7 @@ import {
   HttpException,
   Param,
   Post,
+  ServiceUnavailableException,
 } from '@nestjs/common'
 import { remoteJwks } from '@veridt/auth'
 import { z, ZodError } from 'zod'
@@ -19,7 +20,9 @@ import { RecordCreditOrder } from '../application/record-credit-order'
 import { ResolveWalletOwner } from '../application/resolve-wallet-owner'
 import { GetCreditOrder, ListCreditOrders, ListCreditPackages } from '../application/use-cases'
 import type { Billing } from '../domain/catalog'
+import { CaptureEventConsumer } from '../infrastructure/capture-event-consumer'
 import { Config } from '../infrastructure/config'
+import { PrismaService } from '../infrastructure/prisma.service'
 import { accessFrom } from './access'
 import { walletOwnerFrom } from './wallet-owner'
 
@@ -67,8 +70,25 @@ export class HttpErrorFilter implements ExceptionFilter {
 
 @Controller('health')
 export class HealthController {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly consumer: CaptureEventConsumer,
+  ) {}
+
   @Get()
   health() {
+    return { status: 'ok' }
+  }
+
+  // Ready: the database answers and the capture events are being consumed (ADR-005).
+  @Get('ready')
+  async ready() {
+    const database = await this.prisma.$queryRaw`SELECT 1`.then(
+      () => true,
+      () => false,
+    )
+    const broker = this.consumer.consuming
+    if (!database || !broker) throw new ServiceUnavailableException({ status: 'unavailable', database, broker })
     return { status: 'ok' }
   }
 }

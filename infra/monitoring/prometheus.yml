@@ -18,8 +18,8 @@ scrape_configs:
     static_configs:
       - targets:
           - http://gateway:8080/v1/health
-          - http://identity:3000/v1/health
-          - http://payments:3000/v1/health
+          - http://identity:3000/v1/health/ready
+          - http://payments:3000/v1/health/ready
           - http://capture:3000/v1/health/ready
           - http://records:3000/v1/health/ready
           - http://notification:3000/v1/health/ready

@@ -11,9 +11,11 @@ import {
   Post,
   Body,
   Res,
+  ServiceUnavailableException,
 } from '@nestjs/common'
 import { ZodError } from 'zod'
 import { IdentityStore } from '../application/identity-store'
+import { PrismaService } from '../infrastructure/prisma.service'
 import {
   ConfirmEmail,
   GetAccount,
@@ -168,8 +170,21 @@ export class KeysController {
 
 @Controller('health')
 export class HealthController {
+  constructor(private readonly prisma: PrismaService) {}
+
   @Get()
   health() {
+    return { status: 'ok' }
+  }
+
+  // Ready: the database answers (ADR-005).
+  @Get('ready')
+  async ready() {
+    const database = await this.prisma.$queryRaw`SELECT 1`.then(
+      () => true,
+      () => false,
+    )
+    if (!database) throw new ServiceUnavailableException({ status: 'unavailable', database })
     return { status: 'ok' }
   }
 }
