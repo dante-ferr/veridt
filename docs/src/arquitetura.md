@@ -36,7 +36,7 @@ O Prometheus acompanha endereços, filas e erros (veja [Decisões do plano](plan
 
 ## O que dá para executar hoje
 
-1. `make up` sobe Postgres, RabbitMQ, MinIO (`minio` + `minio-init`), Mailpit, identidade, notificação, créditos, captura, workers de vídeo e captura de tela, registros, monitoramento e o gateway em `http://localhost:8080`.
+1. `make up` sobe Postgres, RabbitMQ, MinIO (`minio` + `minio-init`), Mailpit, identidade, notificação, créditos, captura, workers de vídeo e captura de tela, registros, monitoramento e o gateway (duas instâncias) e o site, servido pelo nginx em `http://localhost:8080`.
 2. `make web-dev` abre o Vite em `http://localhost:5173`. O Vite encaminha `/v1` para o gateway. Esse comando é o ambiente de desenvolvimento da interface. O build estático (`vite build`) é produção. A leitura fica em [Decisões](decisoes.md), item 19.
 3. `make test` roda os testes dos pacotes e dos serviços.
 4. `make docs-serve` publica este livro em `http://localhost:3000`.

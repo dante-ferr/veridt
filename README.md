@@ -17,7 +17,7 @@ Equivalente com npm:
 npm run dev
 ```
 
-O Vite fica em `http://localhost:5173` e encaminha `/v1` para o gateway em `http://localhost:8080`. Os e-mails locais aparecem no Mailpit em `http://localhost:8025`, o console do MinIO (armazenamento imutável) em `http://localhost:9001` e a chave pública Ed25519 dos manifestos em `GET http://localhost:8080/v1/keys/manifest`. O comportamento da API está em `docs/src/fluxos.md`.
+O Vite fica em `http://localhost:5173` e encaminha `/v1` para o gateway em `http://localhost:8080`, onde o nginx também serve o site já compilado. Os e-mails locais aparecem no Mailpit em `http://localhost:8025`, o console do MinIO (armazenamento imutável) em `http://localhost:9001` e a chave pública Ed25519 dos manifestos em `GET http://localhost:8080/v1/keys/manifest`. O comportamento da API está em `docs/src/fluxos.md`.
 
 ### Roteiro rápido de demonstração
 
@@ -42,6 +42,7 @@ Se preferir dois terminais ou só uma parte da stack:
 | `make web-dev` ou `npm run dev:web` | Sobe só o Vite (exige o backend já no ar) |
 | `make logs` | Acompanha os logs do Compose |
 | `make down` | Para e remove os containers da stack |
+| `make upgrade-db` | Aplica, em um banco que já existia, os papéis que protegem a trilha de auditoria |
 
 Para rodar apenas a interface, sem backend:
 

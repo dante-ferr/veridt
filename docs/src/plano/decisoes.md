@@ -113,7 +113,7 @@ Todas levam o access token e, pela organização, o `X-Org-Id`. Os erros usam o 
 
 ### O que já existe do vídeo
 
-`services/capture-video-worker` abre um navegador, transmite a tela (screencast do Chromium) e recebe os comandos. O gateway repassa o WebSocket depois de validar o token, e o worker valida de novo e confere o dono. A tela segue o layout 07.
+`services/capture-video-worker` abre um navegador, transmite a tela (screencast do Chromium) e recebe os comandos. O gateway valida o token e repassa o WebSocket, dizendo ao worker quem foi verificado (`X-Verified-Account`); o worker confere o dono e só aceita chamadas vindas do gateway. A tela segue o layout 07.
 
 | Ponto | Como está |
 | :--- | :--- |
@@ -128,7 +128,7 @@ Todas levam o access token e, pela organização, o `X-Org-Id`. Os erros usam o 
 | Gravação | O worker grava o `.webm` e a captura o sela, com hash e manifesto assinado (frente A). Concluir vale só depois da selagem |
 | Áudio | Não há: o screencast envia só imagens, e o `recordVideo` do Playwright também não grava som. O PDF e a arquitetura de referência não citam áudio |
 
-**Limitações antes da entrega:** o bloqueio de endereços internos é feito por requisição e não cobre redirecionamentos nem troca de DNS; a rede separada ainda alcança gateway, Identidade e RabbitMQ, com a credencial geral da fila. O isolamento completo da ADR-001 é da frente A. Os workers também alcançam uns aos outros nessa rede.
+**Limitações:** o bloqueio de endereços internos é feito por requisição e não cobre redirecionamentos nem troca de DNS. A rede `video` ainda alcança o gateway (a transmissão passa por ele) e o RabbitMQ, e o MinIO, mas não a Identidade, e o worker só usa a fila com a credencial própria. Os workers alcançam uns aos outros nessa rede, e a regra de rede entre contêineres do mesmo host depende do Docker.
 
 ### Captura e worker
 
@@ -155,7 +155,7 @@ Concluir e cancelar valem só para o autor, no mesmo contexto: 204, 404 ou 409 `
 
 ## Contratos das APIs
 
-OpenAPI escrito à mão ao lado de cada serviço (ADR-008): `services/capture/openapi.yaml` e `services/records/openapi.yaml`. Quem muda uma rota muda o contrato junto. Os demais serviços ainda não têm contrato, e não há teste automático que compare contrato e código.
+OpenAPI escrito à mão ao lado de cada serviço que recebe chamadas pelo gateway (ADR-008): `services/{identity,payments,capture,records}/openapi.yaml`. As rotas `internal` ficam fora. Quem muda uma rota muda o contrato junto. `gateway/src/contracts.test.ts` confere três coisas: cada operação do contrato é liberada pelo gateway, e é pública só onde o contrato não pede segurança; vai para o serviço dono; e a lista de rotas dos controladores é igual à do contrato. O CI (`.github/workflows/ci.yml`) roda os testes, a compilação e `docker compose config`. Os esquemas dos corpos são descritos, mas não são validados contra as respostas reais.
 
 ## Testes de carga
 
@@ -168,7 +168,9 @@ k6 em contêiner, decidido pelo desenvolvedor em 2026-12-05. Com o projeto no ar
 | Detalhes, 100 usuários | 5 ms | 1 s |
 | Início de vídeo, um por vez, 10 vezes | 172 ms | 1 s |
 
-Medido na máquina de desenvolvimento, com uma instância de cada serviço, poucos registros e um site leve. Não vale como medida de produção. Relatório, zip e captura de tela não existem ainda.
+Em 2026-12-09, com duas instâncias de gateway e de identidade, o hash de senha de cerca de 250 ms e o site pelo nginx: login 600 ms, listagem 7 ms, detalhes 8 ms e início de vídeo 206 ms.
+
+Medido na máquina de desenvolvimento, com poucos registros. Não vale como medida de produção. Relatório, zip e captura de tela não existem ainda.
 
 **Achados:**
 
@@ -182,16 +184,35 @@ Prometheus e Alertmanager, decidido pelo desenvolvedor em 2026-12-05. O Blackbox
 
 | Ponto (ADR-005) | Como está |
 | :--- | :--- |
-| Vida e prontidão | `/v1/health` em todos. `/v1/health/ready` (banco e fila) em captura, registros e notificação; identidade e créditos ainda não têm |
+| Vida e prontidão | `/v1/health` em todos. `/v1/health/ready` em captura, registros, notificação (banco e fila), créditos (banco e fila) e identidade (banco). É o que o Blackbox consulta |
 | Reinício | `restart: unless-stopped` em todos os contêineres do Compose |
-| Alertas | Endereço fora do ar, métricas ausentes, mais de 5% de erro 5xx, mensagens mortas, fila acima de 50 e nenhum navegador de vídeo |
+| Alertas | Endereço fora do ar, métricas ausentes, mais de 5% de erro 5xx, mensagens mortas, fila acima de 50, nenhum navegador de vídeo e relógio do servidor fora de sincronia (`node-exporter`, só o coletor de tempo; os contêineres usam o relógio do servidor) |
+| Entrega dos alertas | E-mail pelo Alertmanager. No ambiente local cai no Mailpit, para `equipe@veridt.local` |
 | Taxa de erro | Contada no gateway, por serviço, na porta 9100, que não é publicada |
 | Filas | Métricas do próprio RabbitMQ |
 | Onde ver | Prometheus em `http://localhost:9090/alerts` e Alertmanager em `http://localhost:9093`, só na máquina local |
 
 Os arquivos ficam em `infra/monitoring/`. Os limites são iniciais.
 
-**Limitações:** nenhum alerta é enviado a e-mail ou chat; o worker de vídeo não é consultado, para não abrir outra entrada nele (ADR-001), e é acompanhado pelo consumidor da fila; faltam duas instâncias de gateway e identidade, limites de CPU e memória, o atraso da cópia externa e o relógio dos workers.
+**Limitações:** em produção é preciso trocar o servidor de e-mail e o destinatário em `alertmanager.yml`; o worker de vídeo não é consultado, para não abrir outra entrada nele (ADR-001), e é acompanhado pelo consumidor da fila; falta o atraso da cópia externa, que não existe (ADR-006 foi deixada de fora).
+
+## Endurecimento da entrega
+
+Feito em 2026-12-09 a partir da lista de pendências das ADRs.
+
+| Ponto | Como está |
+| :--- | :--- |
+| Entrada | O `web` (nginx) é a única porta publicada (8080). Serve o site com gzip, cache longo em `/assets` e sem cache no HTML, e encaminha `/v1` ao gateway, inclusive o WebSocket. O endereço de quem chamou vai em `X-Forwarded-For`, sobrescrito, nunca somado ao que o cliente mandou |
+| Limite de tentativas | O gateway só confia no endereço que o proxy colocou (`TRUST_PROXY=uniquelocal`) e conta por endereço, em cada instância. Com duas instâncias o limite efetivo pode chegar ao dobro. `RATE_LIMIT` muda o valor (padrão 20 por minuto) |
+| Duas instâncias (ADR-005) | Gateway e identidade, com `deploy.replicas: 2`. O nginx e o gateway acham as instâncias pelo nome do serviço no DNS do Docker. Na primeira subida as instâncias da identidade disputam a criação das chaves; só uma cria, com `flock` |
+| Tempo e disjuntor | O gateway espera 10 s por serviço (45 s na captura, que pode abrir um navegador). Cinco falhas seguidas (erro de rede, tempo esgotado, 500, 502 ou 504) abrem o disjuntor por 15 s e as chamadas respondem 503 na hora. É por serviço e por instância do gateway. O 503 da captura (sem navegador livre) não conta como falha |
+| Limites (ADR-005) | CPU e memória por contêiner em `deploy.resources.limits` (gateway 0,5 CPU e 256 MB; identidade 2 CPUs e 1 GB; workers de vídeo e de tela 2 CPUs e 1,5 GB; os demais 0,5 a 1 CPU). Pool de banco: `connection_limit=10` por instância |
+| Senha (ADR-010) | Argon2id com 128 MiB e custo de tempo 4, cerca de 250 ms por conferência, o piso da ADR. `ARGON_MEMORY_KIB` e `ARGON_TIME_COST` mudam. Hashes antigos continuam valendo, com os parâmetros que carregam; não são refeitos no login |
+| Fila (ADR-001) | Cada serviço tem usuário próprio no RabbitMQ (`infra/rabbitmq/entrypoint.sh`), com permissão só para a troca de eventos, as filas com o seu prefixo, as filas de resposta e, na captura e no worker de vídeo, a troca `veridt.video`. O usuário `veridt` fica para operação e para o script de carga. Senhas: `RABBITMQ_<SERVIÇO>_PASSWORD` |
+| Trilha de auditoria (ADR-002) | O esquema `records` pertence ao papel `records_owner`, que roda as migrações. O serviço usa `records`, que insere e lê a trilha mas não altera, apaga, esvazia nem remove a tabela (`infra/postgres/records-roles.sql`). Banco que já existia: `make upgrade-db` |
+| Worker de vídeo (ADR-001) | Fora da rede padrão: não alcança identidade nem os outros serviços. Sem `NET_RAW`. Aceita chamadas só dos endereços do gateway |
+
+**Limitações:** o limite de tentativas é por instância e não compartilhado; o disjuntor também; a ordem dos endereços de DNS decide a distribuição, sem verificação de saúde ativa; o gateway de uma instância só sai de uma falha 502 por 5 chamadas.
 
 ## Rotas de organizações
 
