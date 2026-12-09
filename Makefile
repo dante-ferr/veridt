@@ -1,4 +1,4 @@
-.PHONY: help docs-serve test up down logs web-dev dev test-records load-test
+.PHONY: help docs-serve test up down logs web-dev dev test-records load-test upgrade-db
 
 help:
 	@echo "dev         Desenvolvimento local: stack Docker + Vite"
@@ -9,6 +9,7 @@ help:
 	@echo "test        Roda npm test"
 	@echo "test-records EMAIL=...  Publica registros de teste para a conta"
 	@echo "load-test   Testes de carga com k6 (a stack precisa estar no ar)"
+	@echo "upgrade-db  Aplica em um banco já existente os papéis da trilha de auditoria"
 	@echo "docs-serve  Livro em http://localhost:3000"
 
 docs-serve:
@@ -40,3 +41,6 @@ test-records:
 
 load-test:
 	node scripts/run-load-test.mjs
+
+upgrade-db:
+	docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U veridt -d veridt -v owner_password="$$RECORDS_OWNER_DB_PASSWORD" -f /opt/records-roles.sql'

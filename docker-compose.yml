@@ -13,10 +13,12 @@ services:
       PAYMENTS_DB_PASSWORD: ${PAYMENTS_DB_PASSWORD:-payments_local}
       CAPTURE_DB_PASSWORD: ${CAPTURE_DB_PASSWORD:-capture_local}
       RECORDS_DB_PASSWORD: ${RECORDS_DB_PASSWORD:-records_local}
+      RECORDS_OWNER_DB_PASSWORD: ${RECORDS_OWNER_DB_PASSWORD:-records_owner_local}
       TZ: America/Sao_Paulo
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./infra/postgres/init-schemas.sh:/docker-entrypoint-initdb.d/01-schemas.sh:ro
+      - ./infra/postgres/records-roles.sql:/opt/records-roles.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U veridt -d veridt"]
       interval: 2s
@@ -225,6 +227,8 @@ services:
       dockerfile: services/records/Dockerfile
     environment:
       DATABASE_URL: postgresql://records:${RECORDS_DB_PASSWORD:-records_local}@postgres:5432/veridt?schema=records
+      # Migrations run as the owner of the schema, so the service cannot rewrite its own audit trail.
+      MIGRATE_DATABASE_URL: postgresql://records_owner:${RECORDS_OWNER_DB_PASSWORD:-records_owner_local}@postgres:5432/veridt?schema=records
       RABBIT_URL: amqp://veridt:${RABBITMQ_PASSWORD:-veridt_local}@rabbitmq:5672
       IDENTITY_URL: http://identity:3000
       RECORDS_SERVICE_TOKEN: ${RECORDS_SERVICE_TOKEN:-records_service_local}

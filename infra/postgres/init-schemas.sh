@@ -15,7 +15,6 @@ CREATE SCHEMA payments AUTHORIZATION payments;
 CREATE USER capture WITH PASSWORD :'capture_pw';
 CREATE USER records WITH PASSWORD :'records_pw';
 CREATE SCHEMA capture AUTHORIZATION capture;
-CREATE SCHEMA records AUTHORIZATION records;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 GRANT CONNECT ON DATABASE veridt TO identity, notification, payments, capture, records;
 ALTER ROLE identity SET search_path TO identity;
@@ -24,3 +23,7 @@ ALTER ROLE payments SET search_path TO payments;
 ALTER ROLE capture SET search_path TO capture;
 ALTER ROLE records SET search_path TO records;
 EOF
+
+# The schema of the records service belongs to another role (see the file).
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
+  -v owner_password="$RECORDS_OWNER_DB_PASSWORD" -f /opt/records-roles.sql
