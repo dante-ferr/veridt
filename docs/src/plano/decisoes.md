@@ -125,7 +125,7 @@ Todas levam o access token e, pela organização, o `X-Org-Id`. Os erros usam o 
 | Auditoria | `clicked`, `typed`, `scrolled`, `navigated` (sem a consulta do endereço), `went_back` e `reloaded` |
 | Ponteiro | Movimento, botão apertado e solto são repassados (hover, cursor, seleção por arrasto, clique duplo). O movimento não entra na auditoria |
 | Fim da sessão | O navegador é descartado. Queda, tempo esgotado ou falha do navegador: o worker publica `CaptureErrored` e o registro falha |
-| Gravação | Não grava arquivo; depende do gerador de evidência |
+| Gravação | O worker grava o `.webm` e a captura o sela, com hash e manifesto assinado (frente A). Concluir vale só depois da selagem |
 | Áudio | Não há: o screencast envia só imagens, e o `recordVideo` do Playwright também não grava som. O PDF e a arquitetura de referência não citam áudio |
 
 **Limitações antes da entrega:** o bloqueio de endereços internos é feito por requisição e não cobre redirecionamentos nem troca de DNS; a rede separada ainda alcança gateway, Identidade e RabbitMQ, com a credencial geral da fila. O isolamento completo da ADR-001 é da frente A. Os workers também alcançam uns aos outros nessa rede.
@@ -151,9 +151,7 @@ O worker só aceita de fora a transmissão (ADR-001), então a captura fala com 
 
 Concluir e cancelar valem só para o autor, no mesmo contexto: 204, 404 ou 409 `not_in_progress`. Vídeo `in_progress` há mais de 20 minutos é dado como falho (ADR-005). Os eventos saem por outbox.
 
-**Concluir sem evidência:** só com `CONCLUDE_WITHOUT_EVIDENCE=true` (ligado no Compose local, para desenvolvimento). Não há arquivo: o hash do manifesto são 64 zeros, e a cópia de leitura e o e-mail o mostram assim. Isso **não pode ser entregue**; sai quando o gerador de evidência existir.
-
-**Limitações:** a reserva de crédito é a falsa, que não devolve nada; a regra de endereço público está repetida na captura e no worker, porque serviços não se importam.
+**Limitação:** a regra de endereço público está repetida na captura e no worker, porque serviços não se importam.
 
 ## Contratos das APIs
 

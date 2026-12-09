@@ -8,13 +8,14 @@ const mail = 'http://localhost:8025/api/v1'
 const email = `carga.${Date.now()}@example.test`
 const password = randomBytes(18).toString('base64url')
 
-async function post(path, body) {
+async function post(path, body, headers = {}) {
   const response = await fetch(`${api}${path}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...headers },
     body: JSON.stringify(body),
   })
   if (!response.ok) throw new Error(`${path} answered ${response.status}`)
+  return response.json().catch(() => ({}))
 }
 
 function cpf() {
@@ -50,6 +51,21 @@ await post('/accounts', {
   acceptedTerms: true,
 })
 await post('/accounts/confirmation', { token: await confirmationToken() })
+// The start of a capture reserves a credit, so the account buys a package first.
+const { accessToken } = await post('/sessions', { email, password })
+const auth = { authorization: `Bearer ${accessToken}` }
+const { items: packages } = await (await fetch(`${api}/credit-packages`, { headers: auth })).json()
+await post(
+  '/credit-orders',
+  {
+    packageId: packages[0].id,
+    billing: {
+      fullName: 'Teste de Carga', email, phone: '11999999999', cpf: cpf(), postalCode: '01001000',
+      street: 'Praca da Se', number: '1', district: 'Se', city: 'Sao Paulo', state: 'SP',
+    },
+  },
+  auth,
+)
 for (let i = 0; i < 4; i++) execFileSync('node', ['scripts/publish-test-records.mjs', email], { stdio: 'ignore' })
 
 let failed = false

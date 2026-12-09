@@ -1,6 +1,6 @@
 # Plano do trabalho final
 
-Divisão do trabalho entre três pessoas. A base comum está no código; nenhum requisito novo está implementado.
+Divisão do trabalho entre três pessoas. A base comum está no código, e as três frentes estão implementadas; as limitações ficam em [Decisões do plano](decisoes.md).
 
 ## Escopo
 
