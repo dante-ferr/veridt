@@ -1,5 +1,6 @@
 import { remoteJwks, verifyAccessToken } from '@veridt/auth'
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify'
+import { CircuitBreaker } from './circuit-breaker'
 import { countRequest, serveMetrics } from './metrics'
 import { attachVideoProxy } from './video-proxy'
 import { classifyRoute, isRateLimited, tooManyAttempts, upstreamFor, type Upstream } from './routes'
@@ -14,10 +15,21 @@ const issuer = process.env.JWT_ISSUER ?? 'veridt-identity'
 const audience = process.env.JWT_AUDIENCE ?? 'veridt'
 const port = Number(process.env.PORT ?? '8080')
 const keys = remoteJwks(jwksUrl)
+const rateLimit = Number(process.env.RATE_LIMIT ?? '20')
+// Only addresses the edge proxy adds to X-Forwarded-For are believed, never the client's own.
+const trustProxy = process.env.TRUST_PROXY || false
+// A call to the capture service can wait for a browser to open.
+const timeouts: Record<Upstream, number> = { identity: 10_000, payments: 10_000, records: 10_000, capture: 45_000 }
+const breakers: Record<Upstream, CircuitBreaker> = {
+  identity: new CircuitBreaker(5, 15_000),
+  payments: new CircuitBreaker(5, 15_000),
+  records: new CircuitBreaker(5, 15_000),
+  capture: new CircuitBreaker(5, 15_000),
+}
 const buckets = new Map<string, { count: number; resetAt: number }>()
 
 async function main(): Promise<void> {
-  const app = Fastify({ logger: false, bodyLimit: 65_536 })
+  const app = Fastify({ logger: false, bodyLimit: 65_536, trustProxy })
   app.removeContentTypeParser('application/json')
   app.addContentTypeParser('application/json', { parseAs: 'buffer' }, (_request, body, done) => {
     const raw = body.toString('utf8')
@@ -65,7 +77,7 @@ async function handle(request: FastifyRequest, reply: FastifyReply): Promise<voi
     reply.status(404).send({ error: 'not_found', message: 'Route not found.' })
     return
   }
-  if (isRateLimited(request.method, pathOnly) && tooManyAttempts(buckets, clientIp(request), Date.now())) {
+  if (isRateLimited(request.method, pathOnly) && tooManyAttempts(buckets, request.ip, Date.now(), rateLimit)) {
     reply.status(429).send({ error: 'too_many_requests', message: 'Too many attempts. Wait a minute and try again.' })
     return
   }
@@ -101,10 +113,19 @@ async function proxy(request: FastifyRequest, reply: FastifyReply, upstreamName:
   if (typeof organizationId === 'string') headers.set('x-org-id', organizationId)
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD'
   try {
-    const upstream = await fetch(new URL(request.url, base), {
-      method: request.method,
-      headers,
-      body: hasBody ? JSON.stringify(request.body ?? {}) : undefined,
+    const upstream = await breakers[upstreamName].run(async () => {
+      const response = await fetch(new URL(request.url, base), {
+        method: request.method,
+        headers,
+        body: hasBody ? JSON.stringify(request.body ?? {}) : undefined,
+        signal: AbortSignal.timeout(timeouts[upstreamName]),
+      })
+      // Servers that answer with these are unwell; 503 is left out because capture uses it for a busy pool.
+      if ([500, 502, 504].includes(response.status)) throw new BadAnswer(response)
+      return response
+    }).catch((error: unknown) => {
+      if (error instanceof BadAnswer) return error.response
+      throw error
     })
     reply.status(upstream.status)
     const type = upstream.headers.get('content-type')
@@ -122,16 +143,15 @@ async function proxy(request: FastifyRequest, reply: FastifyReply, upstreamName:
       upstream: upstreamName,
       error: error instanceof Error ? error.message : 'unknown',
     }))
-    reply.status(502).send({ error: 'unavailable', message: 'The upstream service is unavailable.' })
+    const open = error instanceof Error && error.message === 'circuit_open'
+    reply.status(open ? 503 : 502).send({ error: 'unavailable', message: 'The upstream service is unavailable.' })
   }
 }
 
-function clientIp(request: FastifyRequest): string {
-  const forwarded = request.headers['x-forwarded-for']
-  if (typeof forwarded === 'string' && forwarded.length > 0) {
-    return forwarded.split(',')[0]?.trim() || request.ip
+class BadAnswer extends Error {
+  constructor(readonly response: Response) {
+    super('bad_answer')
   }
-  return request.ip
 }
 
 function required(name: string): string {

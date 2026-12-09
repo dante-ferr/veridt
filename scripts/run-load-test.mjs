@@ -68,6 +68,11 @@ await post(
 )
 for (let i = 0; i < 4; i++) execFileSync('node', ['scripts/publish-test-records.mjs', email], { stdio: 'ignore' })
 
+// All virtual users share one address, so the sign-in limit is lifted while the test runs.
+const gateway = (limit) =>
+  execFileSync('docker', ['compose', 'up', '-d', '--wait', 'gateway'], { stdio: 'ignore', env: { ...process.env, RATE_LIMIT: limit } })
+gateway('100000')
+
 let failed = false
 for (const script of ['reference.js', 'start-capture.js']) {
   const result = spawnSync(
@@ -83,4 +88,5 @@ for (const script of ['reference.js', 'start-capture.js']) {
   )
   failed ||= result.status !== 0
 }
+gateway('20')
 process.exit(failed ? 1 : 0)

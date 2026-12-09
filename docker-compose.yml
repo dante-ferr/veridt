@@ -331,6 +331,7 @@ services:
       JWT_AUDIENCE: veridt
       PORT: "8080"
       VIDEO_WORKER_URL: http://capture-video-worker:3010
+      RATE_LIMIT: ${RATE_LIMIT:-20}
       TZ: America/Sao_Paulo
     depends_on:
       identity:
