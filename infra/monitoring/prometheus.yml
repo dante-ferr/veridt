@@ -36,6 +36,9 @@ scrape_configs:
     static_configs:
       - targets: [rabbitmq:15692]
 
+  # One target per instance of the gateway.
   - job_name: gateway
-    static_configs:
-      - targets: [gateway:9100]
+    dns_sd_configs:
+      - names: [gateway]
+        type: A
+        port: 9100

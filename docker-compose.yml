@@ -99,11 +99,17 @@ services:
 
   identity:
     restart: unless-stopped
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 768M
     build:
       context: .
       dockerfile: services/identity/Dockerfile
     environment:
-      DATABASE_URL: postgresql://identity:${IDENTITY_DB_PASSWORD:-identity_local}@postgres:5432/veridt?schema=identity
+      DATABASE_URL: postgresql://identity:${IDENTITY_DB_PASSWORD:-identity_local}@postgres:5432/veridt?schema=identity&connection_limit=10
       RABBIT_URL: amqp://identity:${RABBITMQ_IDENTITY_PASSWORD:-identity_local}@rabbitmq:5672
       JWT_ISSUER: veridt-identity
       JWT_AUDIENCE: veridt
@@ -128,11 +134,16 @@ services:
 
   notification:
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
     build:
       context: .
       dockerfile: services/notification/Dockerfile
     environment:
-      DATABASE_URL: postgresql://notification:${NOTIFICATION_DB_PASSWORD:-notification_local}@postgres:5432/veridt?schema=notification
+      DATABASE_URL: postgresql://notification:${NOTIFICATION_DB_PASSWORD:-notification_local}@postgres:5432/veridt?schema=notification&connection_limit=10
       RABBIT_URL: amqp://notification:${RABBITMQ_NOTIFICATION_PASSWORD:-notification_local}@rabbitmq:5672
       IDENTITY_URL: http://identity:3000
       NOTIFICATION_SERVICE_TOKEN: ${NOTIFICATION_SERVICE_TOKEN:-notification_service_local}
@@ -159,11 +170,16 @@ services:
 
   payments:
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 384M
     build:
       context: .
       dockerfile: services/payments/Dockerfile
     environment:
-      DATABASE_URL: postgresql://payments:${PAYMENTS_DB_PASSWORD:-payments_local}@postgres:5432/veridt?schema=payments
+      DATABASE_URL: postgresql://payments:${PAYMENTS_DB_PASSWORD:-payments_local}@postgres:5432/veridt?schema=payments&connection_limit=10
       RABBIT_URL: amqp://payments:${RABBITMQ_PAYMENTS_PASSWORD:-payments_local}@rabbitmq:5672
       PAYMENTS_SERVICE_TOKEN: ${PAYMENTS_SERVICE_TOKEN:-payments_service_local}
       IDENTITY_URL: http://identity:3000
@@ -187,11 +203,16 @@ services:
 
   capture:
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
     build:
       context: .
       dockerfile: services/capture/Dockerfile
     environment:
-      DATABASE_URL: postgresql://capture:${CAPTURE_DB_PASSWORD:-capture_local}@postgres:5432/veridt?schema=capture
+      DATABASE_URL: postgresql://capture:${CAPTURE_DB_PASSWORD:-capture_local}@postgres:5432/veridt?schema=capture&connection_limit=10
       RABBIT_URL: amqp://capture:${RABBITMQ_CAPTURE_PASSWORD:-capture_local}@rabbitmq:5672
       JWKS_URL: http://identity:3000/v1/keys/jwks
       JWT_ISSUER: veridt-identity
@@ -232,11 +253,16 @@ services:
 
   records:
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 384M
     build:
       context: .
       dockerfile: services/records/Dockerfile
     environment:
-      DATABASE_URL: postgresql://records:${RECORDS_DB_PASSWORD:-records_local}@postgres:5432/veridt?schema=records
+      DATABASE_URL: postgresql://records:${RECORDS_DB_PASSWORD:-records_local}@postgres:5432/veridt?schema=records&connection_limit=10
       # Migrations run as the owner of the schema, so the service cannot rewrite its own audit trail.
       MIGRATE_DATABASE_URL: postgresql://records_owner:${RECORDS_OWNER_DB_PASSWORD:-records_owner_local}@postgres:5432/veridt?schema=records
       RABBIT_URL: amqp://records:${RABBITMQ_RECORDS_PASSWORD:-records_local}@rabbitmq:5672
@@ -276,6 +302,10 @@ services:
     # Pool of clean browsers (ADR-004). Each is single use: it exits after a session and starts clean.
     deploy:
       replicas: ${VIDEO_WORKERS:-2}
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1536M
     restart: unless-stopped
     tmpfs:
       - /tmp
@@ -312,6 +342,10 @@ services:
       TZ: America/Sao_Paulo
     deploy:
       replicas: ${SCREENSHOT_WORKERS:-1}
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1536M
     restart: unless-stopped
     tmpfs:
       - /tmp
@@ -328,12 +362,17 @@ services:
 
   gateway:
     restart: unless-stopped
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
     build:
       context: .
       dockerfile: gateway/Dockerfile
-    ports:
-      - "8080:8080"
     environment:
+      TRUST_PROXY: uniquelocal
       IDENTITY_URL: http://identity:3000
       PAYMENTS_URL: http://payments:3000
       CAPTURE_URL: http://capture:3000
@@ -360,6 +399,24 @@ services:
       timeout: 5s
       retries: 40
     networks: [default, video]
+
+  # Serves the site and is the only way in: it spreads the calls over the instances of the gateway.
+  web:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    ports:
+      - "8080:8080"
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+    networks: [default]
 
   # Probes the health endpoints. The video worker is left out: it takes no calls besides the video (ADR-001).
   blackbox:
